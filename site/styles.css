@@ -873,3 +873,10 @@ body{display:flex;flex-direction:column}body>#app{flex:1 0 auto;width:100%}   /*
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--clay-t:var(--brass)}}
 @media (max-width:640px){.sermon-band .sec-ic{display:none}.sermon-band .btn{flex:1 1 auto;justify-content:center}}
 .sermon-band .btn small{white-space:nowrap;font-weight:400;opacity:.85}
+.s-pair{display:flex;gap:8px;align-items:flex-start;margin:12px 0 0;padding:12px 16px;border-radius:8px;border:1px solid var(--line);font:400 18px/1.5 var(--font);color:var(--ink)}
+.s-pair .ic{flex:none;margin-top:4px;color:var(--clay-t)}
+.s-pair a{font-weight:600}
+.s-pair+h2{border-top:0;padding-top:0}
+.scard-k{display:block}
+.scard-k .ic{vertical-align:-2px;margin-inline-end:6px}
+.scard-k time{white-space:nowrap}

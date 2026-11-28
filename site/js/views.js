@@ -460,16 +460,18 @@ function schedulePage() {
    English only: the Arabic site mentions them quietly on the khutba's own page. */
 const kb = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 const pdfLabel = x => [x.pages ? `${x.pages} pages` : "", x.size ? kb(x.size) : ""].filter(Boolean).join(", ");
+const isLesson = x => x.kind === "lesson";
+const kindName = (x, short) => isLesson(x) ? (short ? "Lesson after the sermon" : "Lesson after the Friday sermon") : "Friday sermon";
 const sermonDate = x => [x.date ? fmtDate(x.date) : "", x.date ? fmtGreg(x.date) : ""].filter(Boolean).join(" · ");
 const sermonCard = (x, i = 0, h = "h3") => `<article class="scard" style="--i:${i}"><a class="scard-l" href="${href.sermon(x.slug)}">
-    <span class="scard-k">${ic("languages", 15)} Friday sermon${x.date ? ` · <time datetime="${esc(x.date)}">${esc(fmtGreg(x.date))}</time>` : ""}</span>
+    <span class="scard-k">${ic("languages", 15)} ${kindName(x, true)}${x.date ? ` · <time datetime="${esc(x.date)}">${esc(fmtGreg(x.date))}</time>` : ""}</span>
     <${h}>${esc(x.title)}</${h}><p>${esc(clip(x.summary || "", 170))}</p>
     <span class="scard-go">Read the translation ${ic("chevron-left", 15, "flip")}</span></a>
     ${x.pdf ? `<a class="scard-pdf" href="${esc(x.pdf)}" download>${ic("download", 15)} PDF<span class="sr-only">: ${esc(x.title)}</span>${pdfLabel(x) ? ` <small>${esc(pdfLabel(x))}</small>` : ""}</a>` : ""}</article>`;
 function sermonsFeature() {
   const list = state.sermons.slice(0, 3);
   return `<section class="sfeat" aria-labelledby="sf-h"><div class="sfeat-h"><span class="sfeat-ic" aria-hidden="true">${ic("languages", 26)}</span><div><h2 id="sf-h">Friday Sermons in English</h2>
-      <p>Complete English translations of the Sheikh's Friday khutbahs, with every Qur'an and hadith reference linked to its source. Read them here or download the PDF.</p></div>
+      <p>Complete English translations of the Sheikh's Friday khutbahs and the lessons he gave after them, with every Qur'an and hadith reference linked to its source. Read them here or download the PDF.</p></div>
       <a class="btn" href="${href.sermons()}">All translations (${state.sermons.length}) ${ic("chevron-left", 16, "flip")}</a></div>
     <div class="scards">${list.map((x, i) => sermonCard(x, i)).join("")}</div></section>`;
 }
@@ -478,7 +480,7 @@ function sermonsPage() {
   return mkPage({
     nav: "sermons", path: href.sermons(), alt: false,
     band: pageBand(c, `<span class="sec-ic" aria-hidden="true">${ic("languages", 34)}</span>`, "Friday Sermons in English",
-      `${count(state.sermons.length, "khutba")} by ${NAME_EN}, translated from the Arabic, with the Qur'an and hadith references linked to quran.com and sunnah.com.`),
+      `${state.sermons.length} translations of the Friday khutbahs of ${NAME_EN}, and the lessons he gave after them, from the Arabic, with the Qur'an and hadith references linked to quran.com and sunnah.com.`),
     html: `<div class="scards all">${state.sermons.map((x, i) => sermonCard(x, i, "h2")).join("")}</div>`,
     title: withSite("Friday Sermons in English"), description: clip(`English translations of the Friday sermons of ${NAME_EN} in Jeddah: ${state.sermons.map(x => x.title).join("; ")}.`, 200),
     jsonld: [c.ld, { "@context": "https://schema.org", "@type": "CollectionPage", name: "Friday Sermons in English", url: SITE + href.sermons(), inLanguage: "en",
@@ -493,21 +495,25 @@ function sermonPage(slug) {
   const toc = body.toc.filter(t => t.level === 2 || body.toc.filter(u => u.level === 2).length < 3);
   const tocHtml = toc.length > 2 ? `<nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">Contents</h2><ol>${toc.map(t => `<li class="lv${t.level}"><a href="#${t.id}">${esc(t.t)}</a></li>`).join("")}</ol></nav>` : "";
   const pdfBtn = x.pdf ? `<a class="btn pri" href="${esc(x.pdf)}" download>${ic("download", 17)} Download PDF${pdfLabel(x) ? ` <small>(${esc(pdfLabel(x))})</small>` : ""}</a>` : "";
-  const listen = l ? `<a class="btn" href="${href.lesson(l.id)}">${ic("headphones", 17)} Listen to the original Arabic khutbah</a>` : "";
+  const listen = l ? `<a class="btn" href="${href.lesson(l.id)}">${ic("headphones", 17)} Listen to the original Arabic ${isLesson(x) ? "lesson" : "khutbah"}</a>` : "";
+  // a khutba and the lesson given after it on the same topic link each other
+  const before = x.follows && state.sermons.find(y => y.slug === x.follows), after = state.sermons.filter(y => y.follows === x.slug);
+  const pair = before ? `<p class="s-pair">${ic("link", 16)}<span>The Sheikh gave this lesson after his Friday sermon on the same topic: <a href="${href.sermon(before.slug)}">${esc(before.title)}</a>.</span></p>`
+    : after.length ? `<p class="s-pair">${ic("link", 16)}<span>The Sheikh continued this topic in a lesson after the sermon: ${after.map(y => `<a href="${href.sermon(y.slug)}">${esc(y.title)}</a>`).join(", ")}.</span></p>` : "";
   const mins = Math.max(1, Math.round(body.words / 200));
   const bandHtml = band(`<span class="sec-ic" aria-hidden="true">${ic("scroll-text", 34)}</span><div class="pb-t">${c.html}
-      <p class="s-kick">Friday sermon · English translation</p><h1 class="page-h">${esc(x.title)}</h1>
+      <p class="s-kick">${kindName(x)} · English translation</p><h1 class="page-h">${esc(x.title)}</h1>
       <p class="lede">${esc(x.summary || "")}</p>
       <ul class="s-meta">${x.date ? `<li>${ic("calendar", 15)}<time datetime="${esc(x.date)}">${esc(sermonDate(x))}</time></li>` : ""}<li>${ic("mic-vocal", 15)}${NAME_EN}</li><li>${ic("clock", 15)}${mins} min read</li>${l ? `<li lang="ar" dir="rtl">${ic("headphones", 15)}<bdi>${esc(l.title)}</bdi></li>` : x.title_ar ? `<li lang="ar" dir="rtl"><bdi>${esc(x.title_ar)}</bdi></li>` : ""}</ul>
       <div class="btns">${pdfBtn}${listen}</div></div>`, "page-band sermon-band");
   const html = `<div class="sermon">${tocHtml ? `<aside class="s-side">${tocHtml}</aside>` : ""}
-    <article class="s-body" id="s-body"><p class="s-note">${ic("languages", 16)} Translated from the Arabic recording. Qur'an and hadith references link to quran.com and sunnah.com, with their gradings.</p>
+    <article class="s-body" id="s-body"><p class="s-note">${ic("languages", 16)} Translated from the Arabic recording. Qur'an and hadith references link to quran.com and sunnah.com, with their gradings.</p>${pair}
       ${body.html}
       <div class="s-end">${pdfBtn}${listen}</div></article></div>
     <nav class="s-pn" aria-label="More sermons">${newer ? `<a href="${href.sermon(newer.slug)}"><small>${ic("chevron-left", 14)} Newer</small><span>${esc(newer.title)}</span></a>` : "<span></span>"}${older ? `<a class="older" href="${href.sermon(older.slug)}"><small>Older ${ic("chevron-left", 14, "flip")}</small><span>${esc(older.title)}</span></a>` : ""}</nav>`;
   return mkPage({
     nav: "sermons", path: href.sermon(x.slug), band: bandHtml, html, ogType: "article", alt: false,
-    title: withSite(`${x.title} (Friday sermon in English)`), description: clip(x.summary || x.title, 200),
+    title: withSite(`${x.title} (${isLesson(x) ? "lesson" : "Friday sermon"} in English)`), description: clip(x.summary || x.title, 200),
     jsonld: [c.ld, { "@context": "https://schema.org", "@type": "Article", headline: x.title, description: x.summary || "", inLanguage: "en", url: SITE + href.sermon(x.slug),
       ...(x.date ? { datePublished: x.date } : {}), wordCount: body.words, author: { "@type": "Person", name: "Hasan bin Ali bin Hasan Haddadi", alternateName: NAME_EN },
       ...(l ? { translationOfWork: { "@type": "AudioObject", name: l.title, inLanguage: "ar", url: SITE + "/lesson/" + encodeURIComponent(l.id) + "/" } } : {}),

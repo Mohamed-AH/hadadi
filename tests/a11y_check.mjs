@@ -7,7 +7,7 @@ const axeSrc = (await import("node:fs")).readFileSync(createRequire(import.meta.
 
 const BASE = (process.argv[2] || "http://localhost:8000").replace(/\/$/, "");
 const PAGES = ["/", "/contact/", "/schedule/", "/library/", "/section/aqeedah/", "/series/sullam/", "/series/khutab/", "/lesson/h_haddadi7-1283/", "/search/?q=%D9%85%D8%B3%D9%84%D9%85", "/404.html",
-  "/en/", "/en/contact/", "/en/schedule/", "/en/library/", "/en/series/khutab/", "/en/lesson/h_haddadi7-1339/", "/en/sermons/", "/en/sermons/signs-of-winter/", "/en/search/?q=tawhid", "/en/404.html"];
+  "/en/", "/en/contact/", "/en/schedule/", "/en/library/", "/en/series/khutab/", "/en/lesson/h_haddadi7-1339/", "/en/sermons/", "/en/sermons/signs-of-winter/", "/en/sermons/responsibility-of-raising-children/", "/en/search/?q=tawhid", "/en/404.html"];
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 let total = 0;
 for (const [theme, w, h] of [["light", 1280, 800], ["dark", 1280, 800], ["light", 390, 844], ["dark", 390, 844]]) {

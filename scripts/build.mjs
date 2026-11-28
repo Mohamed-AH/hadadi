@@ -29,7 +29,7 @@ init(readJSON("catalogue.json"), LIB, readJSON("data/bio.json", true), MEDIA);
 const DB = state.DB;
 setAnnouncements(readJSON("data/announcements.json", true));   // posters whose end date has passed are left out
 /* English translations of khutab (data/translations/*.md + site/pdf/<slug>.pdf): the metadata goes to the browser in library.json, the text only into the pages */
-const SERMONS = loadSermons(ROOT, DB.lessons.filter(l => l.series === "khutab"), lessonDay);
+const SERMONS = loadSermons(ROOT, DB.lessons.filter(l => l.series === "khutab"), lessonDay, DB.lessons);
 state.sermons = SERMONS.meta; state.sermonBody = SERMONS.body;
 
 fs.rmSync(OUT, { recursive: true, force: true });

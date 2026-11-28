@@ -2,6 +2,8 @@
      title: …            the English title          date: 2026-11-20   the Friday it was given (Gregorian)
      summary: …          one or two sentences       lesson: <id>       the Arabic khutba on the site (optional: found by date)
      title_ar: …         the Arabic title, while the khutba's audio is not on the site yet
+     kind: lesson        a lesson given after a khutba on the same topic (owner 2026-11-28); default: khutbah
+     follows: <slug>     for a lesson: the khutba translation it follows (both pages link each other)
    and its PDF at site/pdf/<slug>.pdf (made by tools/sermon_pdf.mjs from the same file). Used by scripts/build.mjs. */
 import fs from "node:fs";
 import path from "node:path";
@@ -19,7 +21,7 @@ export function matchLesson(meta, khutab, lessonDay) {
   return hit.length ? hit[0].id : "";
 }
 
-export function loadSermons(root, khutab = [], lessonDay = l => l.date) {
+export function loadSermons(root, khutab = [], lessonDay = l => l.date, lessons = khutab) {
   const dir = path.join(root, "data", "translations"), meta = [], body = Object.create(null);
   if (!fs.existsSync(dir)) return { meta, body };
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".md")).sort()) {
@@ -35,10 +37,17 @@ export function loadSermons(root, khutab = [], lessonDay = l => l.date) {
       if (size > MAX_PDF) throw new Error(`site/pdf/${slug}.pdf is ${Math.round(size / 1e3)} KB: over 1 MB, make it again with tools/sermon_pdf.mjs`);
       pages = (b.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) || []).length;
     }
-    meta.push({ slug, title: m.title, title_ar: m.title_ar || "", summary: m.summary || "", date: m.date || "", lesson: matchLesson(m, khutab, lessonDay),
+    const kind = m.kind === "lesson" ? "lesson" : "khutbah";
+    if (m.kind && m.kind !== kind) throw new Error(`data/translations/${f}: kind is "lesson" or left out`);
+    if (m.follows && !SLUG.test(m.follows)) throw new Error(`data/translations/${f}: follows must be another translation's slug`);
+    // a lesson's recording is matched only by its id (lessons: every lesson on the site), never by date
+    const lesson = kind === "lesson" ? (m.lesson && lessons.some(l => l.id === m.lesson) ? m.lesson : "") : matchLesson(m, khutab, lessonDay);
+    meta.push({ slug, kind, follows: m.follows || "", title: m.title, title_ar: m.title_ar || "", summary: m.summary || "", date: m.date || "", lesson,
       pdf: size ? `/pdf/${slug}.pdf` : "", size, pages });
     body[slug] = r;
   }
-  meta.sort((a, b) => (b.date || "").localeCompare(a.date || "") || a.slug.localeCompare(b.slug));   // newest first
+  for (const x of meta) if (x.follows && !meta.some(y => y.slug === x.follows)) throw new Error(`data/translations/${x.slug}.md: follows "${x.follows}", which is not a translation`);
+  // newest first; on one day the khutba comes before the lesson given after it
+  meta.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (a.kind === "lesson") - (b.kind === "lesson") || a.slug.localeCompare(b.slug));
   return { meta, body };
 }

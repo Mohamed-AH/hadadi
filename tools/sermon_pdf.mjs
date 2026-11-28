@@ -71,11 +71,11 @@ const cssStr = s => '"' + String(s).replace(/[\\"<>\n]/g, c => "\\" + c.charCode
 function page(meta, slug, r) {
   const url = `${SITE}/en/sermons/${slug}/`, when = meta.date ? `${fmtDate(meta.date)} · ${fmtGreg(meta.date)}` : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(meta.title)}</title><style>${CSS}@page{@bottom-left{content:${cssStr(meta.title.slice(0, 70))}}}</style></head><body>
-<header class="cover"><div class="mark">${LOGO}<span>Friday sermon · English translation</span></div>
+<header class="cover"><div class="mark">${LOGO}<span>${meta.kind === "lesson" ? "Lesson after the Friday sermon" : "Friday sermon"} · English translation</span></div>
 <h1>${esc(meta.title)}</h1>${meta.summary ? `<p class="sum">${esc(meta.summary)}</p>` : ""}
 <div class="meta"><b>${esc(NAME_EN)}</b>${when ? ` · ${esc(when)}` : ""}${meta.title_ar ? ` · <span class="ar" lang="ar">${esc(meta.title_ar)}</span>` : ""}<br><a href="${esc(url)}" style="color:#e0b48a">${esc(url.replace(/^https:\/\//, ""))}</a></div></header>
 <main>${r.html}</main>
-<p class="end">Translated from the Arabic recording of the Friday khutbah of ${esc(NAME_EN)}. Qur'an and hadith references link to quran.com and sunnah.com.
+<p class="end">Translated from the Arabic recording of the ${meta.kind === "lesson" ? "lesson given after the Friday khutbah" : "Friday khutbah"} of ${esc(NAME_EN)}. Qur'an and hadith references link to quran.com and sunnah.com.
 The recording, this translation and the Sheikh's other lessons: <a href="${esc(url)}">${esc(url.replace(/^https:\/\//, ""))}</a></p>
 </body></html>`;
 }
