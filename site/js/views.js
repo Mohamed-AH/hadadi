@@ -471,7 +471,7 @@ function sermonsFeature() {
   return `<section class="sfeat" aria-labelledby="sf-h"><div class="sfeat-h"><span class="sfeat-ic" aria-hidden="true">${ic("languages", 26)}</span><div><h2 id="sf-h">Friday Sermons in English</h2>
       <p>Complete English translations of the Sheikh's Friday khutbahs, with every Qur'an and hadith reference linked to its source. Read them here or download the PDF.</p></div>
       <a class="btn" href="${href.sermons()}">All translations (${state.sermons.length}) ${ic("chevron-left", 16, "flip")}</a></div>
-    <div class="scards">${list.map(sermonCard).join("")}</div></section>`;
+    <div class="scards">${list.map((x, i) => sermonCard(x, i)).join("")}</div></section>`;
 }
 function sermonsPage() {
   const c = crumbs([{ t: "Sermons in English" }]);
