@@ -742,3 +742,132 @@ button svg, button .ic { pointer-events: none; }   /* clicks land on the button,
 
 .nw{white-space:nowrap}
 body{display:flex;flex-direction:column}body>#app{flex:1 0 auto;width:100%}   /* short pages (404, search with no results) keep the footer at the bottom */
+
+/* ───────── English edition (/en/, owner 2026-11-28) ─────────
+   Same design, left to right. Lesson and series titles stay Arabic (lang="ar" dir="rtl" on their element). ﷺ comes from a 2 KB
+   subset of Amiri (OFL) so it looks the same everywhere. */
+@font-face{font-family:Salawat;src:url(fonts/amiri-salawat.woff2) format("woff2");font-display:swap;unicode-range:U+FDF2,U+FDFA-FDFB}
+:root{--clay-t:#9a4f1f;--font:Markazi,Salawat,"Noto Naskh Arabic",Tahoma,serif;--head:Kufi,Messiri,Salawat,Tahoma,sans-serif;--ui:Messiri,Markazi,Salawat,Tahoma,sans-serif}
+:root[lang=en]{--name:Kufi,Messiri,serif}
+:root[lang=en] body{font-size:20px;line-height:1.7}
+[dir=ltr] .search input{padding:13px 20px 13px 52px}
+[dir=ltr] .search .ic{right:auto;left:18px}
+[dir=ltr] .times,[dir=ltr] .d-pr{flex-direction:row}
+[dir=ltr] .d-pr .seek{direction:ltr}
+[dir=ltr] .seek::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--sea-hi) var(--p),var(--night-line) var(--p))}
+[dir=ltr] .drawer{transform:translateX(-100%);box-shadow:20px 0 40px -20px rgba(0,0,0,.5)}
+[dir=ltr] .drawer.open{transform:none}
+[dir=ltr] .sched th{text-align:left}
+[dir=ltr] .sched th:last-child,[dir=ltr] .sc-last{text-align:right}
+[dir=ltr] .sec h2::after{right:auto;left:0}
+[dir=ltr] .roshan{left:auto;right:max(16px,calc(50% - 600px))}
+@media(max-width:700px){[dir=ltr] .roshan{left:auto;right:-40px}}
+:root[lang=en] .hero-h .nm{font:700 clamp(34px,4.4vw,54px)/1.2 var(--head);letter-spacing:.005em}
+:root[lang=en] .hero-h .hf{font-style:italic}
+:root[lang=en] .brand strong{font-size:17.5px}
+:root[lang=en] .foot-id .en-nm{font-family:var(--head)}
+[lang=ar]{letter-spacing:0}
+[dir=ltr] [lang=ar]{font-family:var(--font)}
+[dir=ltr] .t[lang=ar],[dir=ltr] .ft[lang=ar],[dir=ltr] .qp-l[lang=ar] .qt{text-align:left}
+.h-en{display:block;font:500 clamp(17px,2vw,21px)/1.4 var(--ui);color:var(--brass);margin-top:4px}
+
+/* the language switch */
+.lang-sw{flex:none;margin-inline-start:auto;padding:6px 12px;border:1px solid var(--night-line);border-radius:6px;color:var(--on-night);font:500 15px/1.3 var(--ui);white-space:nowrap}
+.lang-sw:hover{border-color:var(--brass);color:var(--brass)}
+.lang-sw[lang=ar]{font-family:Messiri,var(--font);font-size:16px}
+@media(min-width:1200px){.nav{margin-inline-end:6px}.lang-sw{margin-inline-start:0}}
+@media(max-width:560px){.lang-sw{padding:5px 9px;font-size:14px}}
+.top-in .nav + .lang-sw{margin-inline-start:auto}
+.drawer-f .lang-dr{font-weight:700;color:var(--link)}
+
+/* the translation's quiet mentions on the Arabic side */
+.tr-line{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 14px;border:1px dashed var(--night-line);border-radius:8px;color:var(--on-night);max-width:560px;transition:border-color .2s,background .2s}
+.tr-line:hover{border-color:var(--brass);background:rgba(255,255,255,.04)}
+.tr-line span{flex:1}
+.tr-line small{display:block;color:var(--on-night-2);font:400 14.5px/1.4 var(--ui)}
+.tr-line .ic:first-child{color:var(--brass)}
+.tr-note{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--mute);font-size:17px}
+.tr-note a{color:var(--link);text-decoration:underline;text-underline-offset:3px}
+.row .mk.en{font:700 11px/1 var(--ui);letter-spacing:.06em;padding:3px 5px;border:1px solid currentColor;border-radius:4px;color:var(--sea-hi)}
+.en-note{display:flex;gap:8px;align-items:center;margin:0 0 18px;padding:12px 16px;background:var(--soft);border-radius:8px;color:var(--mute);font-size:18px}
+
+/* «Friday Sermons in English»: the English home's featured band and the list */
+.sfeat{position:relative;margin:4px 0 40px;padding:26px 26px 28px;border-radius:10px;background:var(--night);color:var(--on-night);overflow:hidden;isolation:isolate}
+.sfeat::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--pattern);opacity:.9}
+.sfeat::after{content:"";position:absolute;inset-inline:0;top:0;height:4px;background:linear-gradient(90deg,var(--clay),var(--brass),var(--clay))}
+.sfeat-h{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:20px}
+.sfeat-h>div{flex:1;min-width:240px}
+.sfeat-ic{display:grid;place-items:center;width:54px;height:54px;flex:none;border-radius:50%;background:var(--brass);color:#2b1d12}
+.sfeat h2{font:700 clamp(25px,3vw,32px)/1.25 var(--head);color:#fbf1e2;margin:2px 0 6px}
+.sfeat p{color:var(--on-night-2);margin:0;max-width:44em;font-size:19px}
+.sfeat-h .btn{align-self:center;background:transparent;border-color:var(--brass);color:var(--brass)}
+.sfeat-h .btn:hover{background:var(--brass);color:#2b1d12}
+.scards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.scard{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);overflow:hidden;animation:rise .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 70ms);transition:border-color .2s,transform .2s,box-shadow .2s}
+.scard:hover{border-color:var(--clay);transform:translateY(-2px);box-shadow:var(--shadow)}
+.scard-l{flex:1;display:flex;flex-direction:column;gap:6px;padding:18px 20px 14px;color:inherit}
+.scard-k{display:flex;align-items:center;gap:6px;color:var(--clay-t);font:500 14.5px/1.4 var(--ui)}
+.scard h3,.scard h2{font:700 22px/1.3 var(--head);margin:2px 0 2px;color:var(--ink)}
+.scard p{margin:0;color:var(--mute);font-size:17.5px;line-height:1.55}
+.scard-go{margin-top:auto;padding-top:8px;display:flex;align-items:center;gap:6px;color:var(--link);font:500 16px/1.4 var(--ui)}
+.scard-pdf{display:flex;align-items:center;gap:7px;padding:10px 20px;border-top:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 15.5px/1.3 var(--ui)}
+.scard-pdf small{color:var(--mute);font-size:14px}
+.scard-pdf:hover{background:var(--hover);color:var(--link)}
+.sfeat .scard{border-color:transparent}
+@media(max-width:560px){.sfeat{padding:20px 16px 18px;margin-inline:-8px}.sfeat-ic{width:44px;height:44px}}
+
+/* a translation's reading page */
+.sermon-band .s-kick{margin:0;color:var(--brass);font:500 15.5px/1.4 var(--ui);letter-spacing:.04em;text-transform:uppercase}
+.sermon-band .page-h{font-family:var(--head);line-height:1.2;margin:6px 0 4px}
+.s-meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;color:var(--on-night-2);font:400 16px/1.5 var(--ui)}
+.s-meta li{display:inline-flex;align-items:center;gap:6px}
+.s-meta .ic{color:var(--brass)}
+.sermon-band .btns{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px}
+.sermon-band .btn{margin:0}
+.btn small{font-weight:400;opacity:.8;font-size:.85em}
+.s-note+h2{border-top:0;padding-top:0}
+.sermon{margin-top:8px;display:grid;gap:40px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:1000px){.sermon{grid-template-columns:250px minmax(0,1fr)}.s-side{position:sticky;top:92px;max-height:calc(100vh - 110px);overflow:auto}}
+.toc{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:16px 18px}
+.toc h2{font:700 15px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--clay-t);margin:0 0 8px}
+.toc ol{list-style:none;margin:0;padding:0;font:400 16px/1.45 var(--ui)}
+.toc li{padding:5px 0;border-top:1px solid var(--line)}
+.toc li:first-child{border-top:0}
+.toc li.lv3{padding-inline-start:12px;font-size:15px}
+.toc a{color:var(--ink)}.toc a:hover{color:var(--link)}
+@media(max-width:999px){.toc ol{columns:2 220px;column-gap:24px}.toc li{break-inside:avoid}}
+.s-body{max-width:42em;font-size:21px;line-height:1.62}
+.s-body>*{margin:0 0 1em}
+.s-body h2{font:700 clamp(25px,2.8vw,30px)/1.3 var(--head);margin:1.8em 0 .6em;padding-top:.8em;border-top:2px solid var(--line);scroll-margin-top:90px}
+.s-body h2:first-of-type{margin-top:.6em}
+.s-body h3{font:700 22px/1.35 var(--ui);color:var(--clay);margin:1.5em 0 .5em;scroll-margin-top:90px}
+.s-body h4{font:700 19px/1.4 var(--ui);margin:1.3em 0 .4em}
+.s-body blockquote{margin:1.2em 0 1.3em;padding:16px 22px 14px;border-inline-start:4px solid var(--brass);border-radius:4px 10px 10px 4px;background:var(--soft);font-size:22px;line-height:1.6}
+[dir=ltr] .s-body blockquote{border-radius:4px 10px 10px 4px}
+.s-body blockquote p{margin:0 0 .6em;font-style:italic}
+.s-body blockquote footer{font:400 16.5px/1.5 var(--ui);color:var(--link)}
+.s-body blockquote footer+footer{margin-top:4px}
+.s-body a{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.s-body .note{font-size:17.5px;line-height:1.6;color:var(--mute);padding-inline-start:16px;border-inline-start:2px solid var(--line)}
+.s-body ul,.s-body ol{padding-inline-start:1.3em}
+.s-body li{margin:.3em 0}
+.s-body li::marker{color:var(--clay)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.tbl table{width:100%;border-collapse:collapse;font:400 16px/1.5 var(--ui)}
+.tbl th{background:var(--night);color:var(--on-night-2);text-align:start;font-weight:500;padding:10px 14px;white-space:nowrap}
+.tbl td{padding:9px 14px;border-top:1px solid var(--line);vertical-align:top}
+.tbl tr:nth-child(even) td{background:var(--hover)}
+.s-note{display:flex;gap:8px;align-items:flex-start;font-size:17px;line-height:1.5;color:var(--mute);padding:12px 16px;border-radius:8px;background:var(--soft)}
+.s-note .ic{flex:none;margin-top:3px;color:var(--clay)}
+.s-end{display:flex;flex-wrap:wrap;gap:10px;margin-top:2em;padding-top:1.2em;border-top:1px solid var(--line)}
+.s-pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:40px 0 10px}
+.s-pn a{display:flex;flex-direction:column;gap:4px;padding:14px 18px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.s-pn a:hover{border-color:var(--clay)}
+.s-pn small{display:flex;align-items:center;gap:4px;color:var(--mute);font:500 14.5px/1.3 var(--ui)}
+.s-pn span{font:700 18px/1.35 var(--head)}
+.s-pn .older{text-align:end;align-items:flex-end}
+@media(max-width:600px){.s-body{font-size:20px}.s-body blockquote{padding:14px 16px 12px;font-size:20.5px}.s-pn{grid-template-columns:1fr}.s-pn .older{text-align:start;align-items:flex-start}}
+@media print{.top,.foot,.bottom,.dock,.s-side,.s-pn,.btns,.s-end{display:none!important}.s-body{max-width:none}}
+
+:root[data-theme=dark]{--clay-t:var(--brass)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--clay-t:var(--brass)}}
