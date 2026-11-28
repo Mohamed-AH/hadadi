@@ -3,7 +3,7 @@
 import {
   SITE, NAME, NAME_FULL, OFFICIAL_PRE, FULL_NAME, ROLE, OFFICIAL_NAME, YT_CHANNEL, TG_CHANNEL, LINKS, CONTACT_EMAIL, tsKey, hasContact, SECTIONS, COVER, COVER_PALETTE, PAGE, MAXQ, ROSHAN,
   state, byId, seriesById, secById, ic, brand, esc, fmtNum, count, itemKind, fmtYear, ldate, rawDate, dur, isoDur, hours, dg, cleanQuery, oneOf, safeUrl, safeYt, safeLang, safeDecode, jsonLd,
-  DOCS, SCHEDULE, todayRiyadh, tr, isEn, setLang, secTitle, secDesc, seriesEn, NAME_EN, OFFICIAL_NAME_EN, fmtGreg, otherLang, sermonFor, arNum, kindIcon, asVideo, useLabel, label, mainTitle, fullTitle, secOfSeries, secOfLesson, seriesOrder, lang, thumb, STAR, LOGO, match, sectionCount, visible, isFlat, seriesIn, href, fmtDate,
+  DOCS, SCHEDULE, todayRiyadh, tr, isEn, setLang, secTitle, secDesc, seriesEn, NAME_EN, OFFICIAL_NAME_EN, fmtGreg, otherLang, sermonFor, arNum, kindIcon, asVideo, useLabel, label, mainTitle, fullTitle, secOfSeries, secOfLesson, seriesOrder, lang, thumb, STAR, LOGO, match, sectionCount, visible, isFlat, seriesIn, href, fmtDate, lessonDay,
 } from "./core.js";
 
 const OG_DEFAULT = SITE + "/og/default.png";
@@ -180,12 +180,12 @@ export function seriesInfo(id) {
   const when = l => l.date || String(l.o).padStart(8, "0"), first = {};
   all.forEach(l => { if (l.section && (!first[l.section] || when(l) < first[l.section])) first[l.section] = when(l); });
   const sections = Object.keys(first).sort((x, y) => first[x].localeCompare(first[y]));   // chronological: by when each book was first taught
-  const o = { s, sec: secOfSeries(s), flat: isFlat(s.sec), all, ordered, sections, sib: all.slice().sort(ordered ? seriesOrder : (a, b) => (b.date || "").localeCompare(a.date || "") || a.o - b.o) };
+  const o = { s, sec: secOfSeries(s), flat: isFlat(s.sec), all, ordered, sections, sib: all.slice().sort(ordered ? seriesOrder : (a, b) => lessonDay(b).localeCompare(lessonDay(a)) || a.o - b.o) };   // by the day the lesson was given (a late repost keeps its place)
   _info.set(id, o); return o;
 }
 /* the order a series is listened in: by lesson number when it has them; collections (khutab, lectures …) newest first; books oldest first */
 export const listenOrder = info => info.ordered ? info.sib : NEWEST_FIRST.has(info.s.id) ? info.sib : oldFirst(info.sib);
-const oldFirst = list => list.slice().sort((a, b) => (a.date || "").localeCompare(b.date || "") || a.o - b.o);   // and in posting order within a day
+const oldFirst = list => list.slice().sort((a, b) => lessonDay(a).localeCompare(lessonDay(b)) || a.o - b.o);   // by the day given, and in posting order within a day
 export const SERIES_PAGE = 50;
 const DIGITS = s => String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 /* a query that is only a number ("١١١", "111") finds that lesson by its own number: the lesson's n, a number written in its title as a
@@ -233,7 +233,7 @@ function seriesPage(id) {
   const st = { q: "", sec: "", sort: ordered ? "num" : NEWEST_FIRST.has(s.id) ? "new" : "old" };   // owner 2026-11-17: a book is followed from lesson 1
   const list = seriesList(info, st);
   // no invented blurbs: a series without its own description says what the data says (how many lessons, from when to when)
-  const dated = info.all.filter(l => l.date).sort((a, b) => a.date.localeCompare(b.date));
+  const dated = info.all.filter(l => l.date).sort((a, b) => lessonDay(a).localeCompare(lessonDay(b)));
   const d1 = dated.length ? rawDate(dated[0]) : "", d2 = dated.length ? rawDate(dated[dated.length - 1]) : "";
   const span = (dated.length && dated.every(l => l.posted) ? tr("نُشرت ", "posted ") : "") + (!d1 ? "" : d1 === d2 ? `${tr("في", "on")} ${d1}` : tr(`من ${d1} إلى ${d2}`, `from ${d1} to ${d2}`));
   const c = crumbs(flat ? [{ t: secTitle(sec) }] : [{ t: secTitle(sec), h: href.section(sec) }, { t: s.title }]);

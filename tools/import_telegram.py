@@ -2,7 +2,7 @@ import re
 """lessons.json (from tools/telegram_lessons.py) -> site/data/library.json.
 
 Lessons that still carry a review flag (no title, another speaker, ...) are left out until a person fixes them;
-corrections go in data/telegram_overrides.json: {"<lesson id>": {"title": "...", "series": "<id>", "publish": true|false, "hd": "1445-4-12"}};
+corrections go in data/telegram_overrides.json: {"<lesson id>": {"title": "...", "series": "<id>", "publish": true|false, "hd": "1445-4-12", "n": 4}};
 spelling-only title fixes in data/title_spelling.json: {"<lesson id>": "<title>"} (an override title wins).
 """
 import json, os, sys, collections
@@ -55,6 +55,7 @@ for l in lessons:
         'id': l['id'], 'title': l['title'], 'series': l['series'], 'kind': 'audio',
         'src': '',                                   # filled by tools/mirror_media.py once the audio is in R2
         'tg': l['posts'][0], 'hd': hd, 'date': l['date'],
+        'n': o['n'] if isinstance(o.get('n'), int) and o['n'] > 0 else None,   # the lesson's number in its book: the series then opens «بالترتيب»
         'duration': int(round(l['duration_min'] * 60)) if l.get('duration_min') and l.get('duration_exact') else 0,
     }.items() if v not in ('', None) or k == 'src'})
 
