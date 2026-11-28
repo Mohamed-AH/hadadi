@@ -871,3 +871,5 @@ body{display:flex;flex-direction:column}body>#app{flex:1 0 auto;width:100%}   /*
 
 :root[data-theme=dark]{--clay-t:var(--brass)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--clay-t:var(--brass)}}
+@media (max-width:640px){.sermon-band .sec-ic{display:none}.sermon-band .btn{flex:1 1 auto;justify-content:center}}
+.sermon-band .btn small{white-space:nowrap;font-weight:400;opacity:.85}
