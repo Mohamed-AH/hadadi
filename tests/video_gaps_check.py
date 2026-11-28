@@ -40,9 +40,10 @@ check(g[1]["title"] == "السيرة — الدرس الأول", "unit word fall
 # the real data: the gaps reported on 2026-11-22 are filled
 root = Path(__file__).resolve().parent.parent
 real = gaps(json.loads((root / "site/data/library.json").read_text("utf-8")), json.loads((root / "site/catalogue.json").read_text("utf-8")))
-want = {("daa-dawa", "ITWM1CNHlns"), ("daa-dawa", "Wt0MC1YbEKA"), ("daa-dawa", "npcCJmvF-t4"), ("daa-dawa", "3uPgsmRVTL8"),
-        ("kabair", "8S_ncn_YKhg"), ("kabair", "EBjDGS-dmQA"), ("kabair", "saDte5a0yFA"), ("wabil", "ktxELgwlwRw")}
-check(want <= {(l["series"], l["yt"]) for l in real}, "الداء والدواء 4/8/9/11, الكبائر 1/3/4 and الوابل «١٨ جمادى الأولى» filled")
+want = {("kabair", "8S_ncn_YKhg"), ("kabair", "EBjDGS-dmQA"), ("kabair", "saDte5a0yFA"), ("wabil", "ktxELgwlwRw")}
+check(want <= {(l["series"], l["yt"]) for l in real}, "الكبائر 1/3/4 and الوابل «١٨ جمادى الأولى» filled")
+# the team posted الداء والدواء 4/8/9/11 on Telegram (2026-11-28): the audio closes those gaps
+check(not any(l["series"] == "daa-dawa" for l in real), "الداء والدواء gaps closed by the posted audio")
 check(not any(l["series"] in ("khutab", "lectures") for l in real), "khutab and talks are not sequences")
 check(not any(l["series"] == "kabair" and l["yt"] == "j6V2WBLW9_k" for l in real), "الكبائر 2 is on Telegram already")
 committed = json.loads((root / "site/data/from_videos.json").read_text("utf-8"))["lessons"]

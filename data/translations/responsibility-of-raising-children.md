@@ -2,6 +2,7 @@
 title: The Responsibility of Raising Children
 kind: lesson
 follows: mercy-and-raising-children
+lesson: h_haddadi7-1393
 date: 2026-11-27
 summary: A lesson after the Friday sermon on the same topic: what children learn today from social media, the counsel of Luqman to his son, the Prophet's advice to Ibn 'Abbas, the morning adhkar as a daily fortress, and the effect of a parent's supplication and righteousness.
 ---
