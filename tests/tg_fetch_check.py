@@ -51,5 +51,20 @@ check("merge", new == [3] and changed == [2] and [m["id"] for m in data["message
 new, changed = T.merge(data, [])
 check("never removes", len(data["messages"]) == 3 and not new and not changed)
 
+# a new login knows no channel: a bare id would be read as a user (the sync's first run, 2026-11-28); by username, else after the chats list
+class FakeClient:
+    def __init__(self, names=True): self.names, self.cached, self.calls = names, False, []
+    def get_entity(self, x):
+        self.calls.append(x)
+        if isinstance(x, str):
+            if self.names: return ("by-name", x)
+            raise ValueError("no username")
+        if isinstance(x, PeerChannel) and self.cached: return ("by-id", x.channel_id)
+        raise ValueError("Could not find the input entity")
+    def get_dialogs(self): self.cached = True
+check("channel by username", T.channel(FakeClient(), "masothrbj47", 1456637338) == ("by-name", "Aqar8"))
+fc = FakeClient(names=False)
+check("channel by id after the chats list", T.channel(fc, "h_haddadi7", 1186686748) == ("by-id", 1186686748) and fc.cached)
+
 print(f"{ok} passed, {fail} failed")
 sys.exit(1 if fail else 0)

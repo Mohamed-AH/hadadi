@@ -51,6 +51,9 @@ export async function syncReport(req, env, { Email = null } = {}) {
   try {
     const EM = Email || (await import("cloudflare:email")).EmailMessage, to = env.MAIL_TO || TO;
     await env.MAIL.send(new EM(FROM, to, reportMime(r, new Date(), to)));
-  } catch (e) { console.log("sync-report: email failed: " + e.message); return json({ ok: false, error: "mail" }, 502); }
+  } catch (e) {   // only the job (which holds the token) reaches this, so it gets the reason, for its log
+    console.log("sync-report: email failed: " + e.message);
+    return json({ ok: false, error: "mail", detail: String(e.message || e).slice(0, 300) }, 502);
+  }
   return json({ ok: true });
 }

@@ -79,7 +79,10 @@ def report(rep):
             with urllib.request.urlopen(req, timeout=20) as r:
                 if r.status == 200: print(f"report sent ({u})"); return
         except Exception as e:
-            print(f"report to {u}: {e}", file=sys.stderr)
+            why = ""
+            try: why = " " + e.read().decode("utf-8", "replace")[:300]   # the Worker says why the email failed
+            except Exception: pass
+            print(f"report to {u}: {e}{why}", file=sys.stderr)
 
 
 def main(argv=None):
