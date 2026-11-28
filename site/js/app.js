@@ -1,11 +1,14 @@
 /* Browser app. Pages arrive pre-rendered (scripts/build.mjs); this script wires them up and handles client-side navigation. */
-import { init, setAnnouncements, todayRiyadh, state, byId, seriesById, secById, ic, safeYt, safeUrl, cleanQuery, oneOf, hashToPath, href, dur, fullTitle, esc, NAME, PAGE, SECTIONS, count as countAr, itemKind, asVideo } from "./core.js";
+import { init, setAnnouncements, todayRiyadh, state, byId, seriesById, secById, ic, safeYt, safeUrl, cleanQuery, oneOf, hashToPath, href, dur, fullTitle, esc, NAME, NAME_EN, PAGE, SECTIONS, count as countAr, itemKind, asVideo, setLang, tr, otherLang, fmtNum } from "./core.js";
 import { resolve, searchResults, seriesInfo, seriesList, listenOrder, moreBtn, SERIES_PAGE, ogTitle, coverColor, speedLabel, SPEEDS, CONTACT_MSG } from "./views.js";
 
 const $ = s => document.querySelector(s);
 const app = $("#app"), live = $("#sr-live");
 const debounce = (f, ms = 160) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 const SECIDS = SECTIONS.map(s => s.id);
+/* this page's language (the build sets <html lang>): English pages live under /en/, and moving between languages is a full page load */
+const LANG = setLang(document.documentElement.lang === "en" ? "en" : "ar");
+const langOf = p => /^\/en(\/|$)/.test(p) ? "en" : "ar";
 
 /* ───────── Meta (kept in sync on client-side navigation) ───────── */
 function applyMeta(p) {
@@ -30,10 +33,14 @@ let navigated = false;   // true after the first client-side navigation: enables
 export function go(url) { history.pushState(null, "", url); route(false); }
 function route(initial) {
   setDrawer(false);
-  const u = new URL(location.href), p = resolve(u.pathname, u.searchParams);
+  const u = new URL(location.href);
+  if (langOf(u.pathname) !== LANG) { location.reload(); return; }   // history back/forward across languages: the other edition's own page
+  if (/^\/en\/sermons\/[^/]+\/$/.test(u.pathname)) { if (!initial) location.reload(); else markNav("sermons"); return; }   // a translation's text is only in its pre-rendered page
+  const p = resolve(u.pathname, u.searchParams);
   const hydrated = initial && app.dataset.route === p.path && p.status === 200;
   if (!hydrated) { app.innerHTML = p.html; app.dataset.route = p.path; applyMeta(p); }
   markNav(p.nav);
+  document.querySelectorAll("a[data-alt]").forEach(a => { a.href = otherLang(/404\.html$/.test(p.path) ? (LANG === "en" ? "/en/" : "/") : p.path); });   // the language switch follows the page
   schedView();
   wire(p, !initial);
   if (!initial) {
@@ -64,6 +71,7 @@ document.addEventListener("click", e => {
   if ((a.target && a.target !== "_self") || a.hasAttribute("download") || a.origin !== location.origin) return;
   if (a.getAttribute("href") === "#") return;
   if (!a.pathname.endsWith("/")) return;                      // files (.pdf, .json …) and the 404 page: normal navigation
+  if (langOf(a.pathname) !== LANG || a.pathname.startsWith("/en/sermons/")) return;   // the other language, and the sermon translations (their text is not in the app's data): a real page load
   e.preventDefault();
   if (a.href === location.href) { scrollTo(0, 0); return; }
   go(a.pathname + a.search);
@@ -106,17 +114,17 @@ function wireContact() {
   const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
   loadTurnstile().then(ts => {   // the box shows only when Cloudflare needs a click (appearance: interaction-only)
     if (!box.isConnected) return;
-    wid = ts.render(box, { sitekey: box.dataset.sitekey, language: "ar", theme: dark ? "dark" : "light", appearance: "interaction-only", size: "flexible", callback: t => { token = t; }, "expired-callback": () => { token = ""; }, "error-callback": () => { token = ""; } });
-  }).catch(() => say("تعذّر تحميل التحقق. أعد تحميل الصفحة أو حاول لاحقًا.", false));
+    wid = ts.render(box, { sitekey: box.dataset.sitekey, language: LANG, theme: dark ? "dark" : "light", appearance: "interaction-only", size: "flexible", callback: t => { token = t; }, "expired-callback": () => { token = ""; }, "error-callback": () => { token = ""; } });
+  }).catch(() => say(tr("تعذّر تحميل التحقق. أعد تحميل الصفحة أو حاول لاحقًا.", "The check could not load. Reload the page or try again later."), false));
   f.addEventListener("submit", async e => {
     e.preventDefault();
     const body = f.body.value.trim();
     if (body.length < 5) { say(CONTACT_MSG.body, false); f.body.focus(); return; }
-    if (!token) { say("لحظة، يجري التحقق من أنك لست برنامجًا آليًا. أعد الضغط بعد ثوانٍ، أو أكمل المربع إن ظهر فوق زر الإرسال.", false); return; }
-    go.disabled = true; say("جارٍ الإرسال…", true);
+    if (!token) { say(tr("لحظة، يجري التحقق من أنك لست برنامجًا آليًا. أعد الضغط بعد ثوانٍ، أو أكمل المربع إن ظهر فوق زر الإرسال.", "One moment: checking that you are not a robot. Press again in a few seconds, or complete the box if it appears above the button."), false); return; }
+    go.disabled = true; say(tr("جارٍ الإرسال…", "Sending…"), true);
     try {
       const r = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: f.name.value, reply: f.reply.value, body, website: f.website.value, "cf-turnstile-response": token }) });
+        body: JSON.stringify({ name: f.name.value, reply: f.reply.value, body, website: f.website.value, lang: LANG, "cf-turnstile-response": token }) });
       const j = await r.json().catch(() => ({}));
       if (j.ok) { f.reset(); say(CONTACT_MSG.sent, true); }
       else say(CONTACT_MSG[j.error] || CONTACT_MSG.bad, false);
@@ -128,7 +136,7 @@ function wireContact() {
 
 function wireHome() {
   const f = app.querySelector("form.search"); if (!f) return;
-  f.addEventListener("submit", e => { e.preventDefault(); const q = cleanQuery(f.q.value); go("/search/" + (q ? "?q=" + encodeURIComponent(q) : "")); });
+  f.addEventListener("submit", e => { e.preventDefault(); const q = cleanQuery(f.q.value); go(href.search(q ? "?q=" + encodeURIComponent(q) : "")); });
 }
 
 function pills(container, onPick) {
@@ -165,10 +173,13 @@ function wireSeries(id) {
   const resume = $("#resume"), last = byId[store.get("lastIn", {})[id]];
   plays.hidden = !order.length;
   const note = $("#plays-n");
-  if (note) note.textContent = order.length < info.all.length ? `يمكن تشغيل ${countAr(order.length, itemKind(id))} هنا من ${countAr(info.all.length, itemKind(id))} حتى الآن، والبقية ${((v, t) => v && t ? "على تيليجرام أو تسجيلات مرئية" : v ? "تسجيلات مرئية" : "على تيليجرام")(info.all.some(l => asVideo(l)), info.all.some(l => !l.src && !asVideo(l)))}.` : "";
+  const vid = info.all.some(l => asVideo(l)), tgl = info.all.some(l => !l.src && !asVideo(l));
+  if (note) note.textContent = order.length >= info.all.length ? "" : LANG === "en"
+    ? `${countAr(order.length, itemKind(id))} of ${countAr(info.all.length, itemKind(id))} can be played here so far; the rest are ${vid && tgl ? "on Telegram or video recordings" : vid ? "video recordings" : "on Telegram"}.`
+    : `يمكن تشغيل ${countAr(order.length, itemKind(id))} هنا من ${countAr(info.all.length, itemKind(id))} حتى الآن، والبقية ${((v, t) => v && t ? "على تيليجرام أو تسجيلات مرئية" : v ? "تسجيلات مرئية" : "على تيليجرام")(vid, tgl)}.`;
   if (last && last.src && last.series === id && !progress(last.id)?.done) {
     resume.hidden = false;
-    resume.innerHTML = `${ic("headphones", 17)} متابعة: <span class="rs-t">${esc(fullTitle(last))}</span>${saved(last.id) ? ` <span class="rs-d">(${tfmt(saved(last.id))})</span>` : ""}`;
+    resume.innerHTML = `${ic("headphones", 17)} ${tr("متابعة", "Continue")}: <span class="rs-t"${LANG === "en" ? ' lang="ar" dir="rtl"' : ""}>${esc(fullTitle(last))}</span>${saved(last.id) ? ` <span class="rs-d">(${tfmt(saved(last.id))})</span>` : ""}`;
     resume.onclick = () => playQueue(order, Math.max(0, order.indexOf(last)), info.s.title);
   }
   $("#play-all").onclick = () => {
@@ -177,7 +188,7 @@ function wireSeries(id) {
     const list = (st.touched ? r.items : order.filter(l => pick.has(l.id))).filter(l => l.src);
     if (!list.length) return;
     const first = list.findIndex(l => !progress(l.id)?.done);
-    playQueue(list, first < 0 ? 0 : first, info.s.title + (st.q || st.sec || st.only ? " (المختار)" : ""));
+    playQueue(list, first < 0 ? 0 : first, info.s.title + (st.q || st.sec || st.only ? tr(" (المختار)", " (selection)") : ""));
   };
 }
 
@@ -188,10 +199,10 @@ function wireSearch() {
   const paint = () => {
     const r = searchResults(st);
     count.textContent = r.count ? countAr(r.count, "result") : "";
-    out.innerHTML = r.html + (r.more ? `<button type="button" class="more" id="more">عرض المزيد</button>` : "");
+    out.innerHTML = r.html + (r.more ? `<button type="button" class="more" id="more">${tr("عرض المزيد", "Show more")}</button>` : "");
     const m = $("#more"); if (m) m.onclick = () => { st.shown += PAGE; paint(); m.blur(); };
     const sp = new URLSearchParams(); if (st.q) sp.set("q", st.q); if (st.sec) sp.set("sec", st.sec); if (st.sort !== "new") sp.set("sort", st.sort);
-    history.replaceState(null, "", "/search/" + (sp.toString() ? "?" + sp : ""));
+    history.replaceState(null, "", href.search(sp.toString() ? "?" + sp : ""));
   };
   q.addEventListener("input", debounce(e => { st.q = cleanQuery(e.target.value); st.shown = PAGE; paint(); }));
   $("#sort").addEventListener("change", e => { st.sort = oneOf(e.target.value, ["new", "old"], "new"); paint(); });
@@ -201,7 +212,7 @@ function wireSearch() {
 }
 
 function wireLesson(w, byNavigation) {
-  $("#share")?.addEventListener("click", e => { navigator.clipboard?.writeText(location.href); e.currentTarget.innerHTML = ic("check", 17) + " تم النسخ"; });
+  $("#share")?.addEventListener("click", e => { navigator.clipboard?.writeText(location.href); e.currentTarget.innerHTML = ic("check", 17) + " " + tr("تم النسخ", "Copied"); });
 
   const lite = $(".player.lite");   // YouTube is only loaded when the visitor presses play (faster, more private)
   if (lite) lite.querySelector(".lite-play").addEventListener("click", () => {
@@ -236,7 +247,7 @@ const store = { m: new Map(),
   get(k, d) { if (this.m.has(k)) return this.m.get(k) ?? d; let v = null; try { v = JSON.parse(localStorage.getItem(k)); } catch {} this.m.set(k, v); return v ?? d; },
   set(k, v) { this.m.set(k, v); try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 addEventListener("storage", e => store.m.delete(e.key));   // another tab changed it
-const tfmt = s => dur(Math.floor(s || 0)) || "٠:٠٠";
+const tfmt = s => dur(Math.floor(s || 0)) || tr("٠:٠٠", "0:00");
 const saved = id => { const t = store.get("pos", {})[id]; return typeof t === "number" && t > 0 ? t : 0; };
 /* this browser's progress on a lesson: { done, p (0..1 heard) } or undefined */
 function progress(id) {
@@ -295,7 +306,7 @@ function load(l, play = true, at = 0) {
     $("#d-title").textContent = fullTitle(l); $("#d-sub").textContent = s.title; $("#d-dur").textContent = l.duration ? dur(l.duration) : "";
     $("#d-seek").max = l.duration || 0;
     try {
-      if ("mediaSession" in navigator && "MediaMetadata" in window) navigator.mediaSession.metadata = new MediaMetadata({ title: fullTitle(l), artist: NAME, album: s.title });
+      if ("mediaSession" in navigator && "MediaMetadata" in window) navigator.mediaSession.metadata = new MediaMetadata({ title: fullTitle(l), artist: LANG === "en" ? NAME_EN : NAME, album: s.title });
     } catch {}
     store.set("last", l.id);
   }
@@ -316,7 +327,7 @@ function paint() {
   const playing = !!P.l && !aud.paused, t = aud.currentTime || 0, d = fin(aud.duration) || P.l?.duration || 0;
   // swap the icon only when the state changes: replacing it on every timeupdate (4×/s) could remove the icon between
   // mousedown and mouseup, and the browser then drops the click (the "sometimes doesn't pause" bug)
-  const btn = (b, on) => { if (!b || b.dataset.on === String(on)) return; b.dataset.on = on; b.innerHTML = ic(on ? "pause" : "play", b.id === "lp-play" ? 28 : 22); b.setAttribute("aria-label", on ? "إيقاف مؤقت" : "تشغيل"); };
+  const btn = (b, on) => { if (!b || b.dataset.on === String(on)) return; b.dataset.on = on; b.innerHTML = ic(on ? "pause" : "play", b.id === "lp-play" ? 28 : 22); b.setAttribute("aria-label", on ? tr("إيقاف مؤقت", "Pause") : tr("تشغيل", "Play")); };
   if (P.l) { btn($("#d-play"), playing); $("#d-cur").textContent = tfmt(t); fill($("#d-seek"), t, d); }
   const lp = $("#lp"); if (!lp || !lp.querySelector(".lp-ui")) return;
   const mine = P.l && lp.dataset.id === P.l.id, l = byId[lp.dataset.id];
@@ -350,8 +361,8 @@ aud.addEventListener("error", () => {   // our copy failed: try the original; a 
   const t = aud.currentTime;
   if (aud.dataset.alt && aud.src !== aud.dataset.alt) { aud.src = aud.dataset.alt; aud.load(); aud.currentTime = t; aud.play().catch(() => {}); return; }
   if (!P.retried) { P.retried = true; setTimeout(() => { aud.load(); aud.currentTime = t; aud.play().catch(() => {}); }, 1500); return; }
-  $("#d-sub").textContent = "تعذّر تشغيل هذا التسجيل الآن";
-  const lp = $("#lp"); if (lp && lp.dataset.id === P.l.id && !$(".ap-err")) lp.insertAdjacentHTML("beforeend", `<p class="ap-err" role="alert">تعذّر تشغيل هذا التسجيل الآن. حاول مرة أخرى لاحقًا.</p>`);
+  $("#d-sub").textContent = tr("تعذّر تشغيل هذا التسجيل الآن", "This recording can't be played right now");
+  const lp = $("#lp"); if (lp && lp.dataset.id === P.l.id && !$(".ap-err")) lp.insertAdjacentHTML("beforeend", `<p class="ap-err" role="alert">${tr("تعذّر تشغيل هذا التسجيل الآن. حاول مرة أخرى لاحقًا.", "This recording can't be played right now. Please try again later.")}</p>`);
 });
 $("#d-play").addEventListener("click", toggle);
 $("#d-back").addEventListener("click", () => skip(-15));
@@ -371,7 +382,7 @@ function paintQueue() {
   qpl.innerHTML = Q.ids.slice(from, to).map((id, k) => {
     const l = byId[id]; if (!l) return "";
     const i = from + k, pg = progress(id), now = i === Q.i;
-    return `<li><button type="button" data-i="${i}"${now ? ' aria-current="true" class="now"' : ""}><span class="qn">${now ? ic("headphones", 16) : pg?.done ? ic("circle-check", 16) : new Intl.NumberFormat("ar-EG").format(i + 1)}</span><span class="qt">${esc(fullTitle(l))}</span>${l.duration ? `<span class="qd">${tfmt(l.duration)}</span>` : ""}</button></li>`;
+    return `<li><button type="button" data-i="${i}"${now ? ' aria-current="true" class="now"' : ""}><span class="qn">${now ? ic("headphones", 16) : pg?.done ? ic("circle-check", 16) : fmtNum(i + 1)}</span><span class="qt">${esc(fullTitle(l))}</span>${l.duration ? `<span class="qd">${tfmt(l.duration)}</span>` : ""}</button></li>`;
   }).join("");
   qpl.querySelector(".now")?.scrollIntoView({ block: "center" });
 }
@@ -438,13 +449,13 @@ addEventListener("keydown", e => {
 
 const root = document.documentElement, themeBtn = $("#theme");
 const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
-const paintTheme = () => { themeBtn.innerHTML = ic(isDark() ? "sun" : "moon", 20); themeBtn.setAttribute("aria-label", isDark() ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي"); };
+const paintTheme = () => { themeBtn.innerHTML = ic(isDark() ? "sun" : "moon", 20); themeBtn.setAttribute("aria-label", isDark() ? tr("التبديل إلى الوضع النهاري", "Switch to light mode") : tr("التبديل إلى الوضع الليلي", "Switch to dark mode")); };
 themeBtn.addEventListener("click", () => { root.dataset.theme = isDark() ? "light" : "dark"; try { localStorage.setItem("theme", root.dataset.theme); } catch {} paintTheme(); });
 paintTheme();
 
 /* ───────── Boot ───────── */
 const getJSON = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
-const hasBio = !!document.querySelector('a[href="/about/"]');   // the build links /about/ only when data/bio.json exists: no 404 request while the bio is dormant
+const hasBio = !!document.querySelector('a[href="/about/"], a[href="/en/about/"]');   // the build links /about/ only when data/bio.json exists: no 404 request while the bio is dormant
 Promise.all([getJSON("/catalogue.json"), getJSON("/data/library.json"), hasBio ? getJSON("/data/bio.json") : null, getJSON("/data/announcements.json")]).then(([cat, lib, bio, ann]) => {
   if (!cat) throw new Error("no catalogue");
   init(cat, lib || {}, bio);

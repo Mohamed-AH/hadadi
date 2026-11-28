@@ -2,7 +2,7 @@
    1. same-origin only, form or JSON body, field limits;  2. Cloudflare Turnstile check (secret TURNSTILE_SECRET);
    3. saved in D1 table `messages` (binding DB; the admin portal lists them);  4. emailed to info@h-haddadi.com through the
    send_email binding MAIL (Cloudflare Email Routing). Either 3 or 4 is enough for success; nothing about the visitor is
-   stored beyond what they typed (no IP, no user agent). A form post without JavaScript gets a 303 back to /contact/?s=<result>. */
+   stored beyond what they typed (no IP, no user agent). A form post without JavaScript gets a 303 back to /contact/?s=<result> (/en/contact/ for the English form). */
 export const LIMITS = { name: 80, reply: 120, body: 4000, min: 5 };
 export const FROM = "noreply@h-haddadi.com", TO = "info@h-haddadi.com";
 const VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -60,7 +60,8 @@ export async function contact(req, env, { fetcher = fetch, Email = null } = {}) 
   if (+(req.headers.get("content-length") || 0) > 20000) return json({ ok: false, error: "size" }, 413);
   let f = {};
   try { f = isForm ? Object.fromEntries(await req.formData()) : await req.json(); } catch (e) { return json({ ok: false, error: "bad" }, 400); }
-  const done = (ok, error, status) => isForm ? Response.redirect(`${url.origin}/contact/?s=${ok ? "sent" : error}`, 303) : json(ok ? { ok } : { ok, error }, status);
+  const back = f.lang === "en" ? "/en/contact/" : "/contact/";   // the English form (/en/contact/) sends lang=en
+  const done = (ok, error, status) => isForm ? Response.redirect(`${url.origin}${back}?s=${ok ? "sent" : error}`, 303) : json(ok ? { ok } : { ok, error }, status);
   const v = validate(f);
   if (v.error === "spam") return done(true);                          // pretend success to bots
   if (v.error) return done(false, v.error, 400);
