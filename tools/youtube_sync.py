@@ -29,7 +29,8 @@ CH2 = "UCiXQI1paZlPXOMco8mwvGZQ"
 CHANNEL_2 = [f"https://www.youtube.com/channel/{CH2}/videos", f"https://www.youtube.com/channel/{CH2}/shorts"]
 FEED_2 = f"https://www.youtube.com/feeds/videos.xml?channel_id={CH2}"
 # another scholar named in the title: the clip is his, not the Sheikh's (these channels repost them)
-OTHERS = re.compile(r"عثيمين|الفوزان|برجس|الهاجري|آل الشيخ|ابن باز|بن باز|الألباني|العباد|الراجحي|الركابي|السحيمي|البخاري|اللحيدان|ربيع|الجابري")
+# («ربيع» is Sheikh Rabi'; not the months ربيع الأول / ربيع الآخر, which dated titles carry)
+OTHERS = re.compile(r"عثيمين|الفوزان|برجس|الهاجري|آل الشيخ|ابن باز|بن باز|الألباني|العباد|الراجحي|الركابي|السحيمي|البخاري|اللحيدان|ربيع(?!\s*(?:ال)?(?:أول|اول|آخر|اخر|ثاني))|الجابري")
 # the Sheikh's name and the channel's extras, cut from a title (kept in the title only when nothing else is left)
 NAME_TAIL = re.compile(r"(?:مختارات من خطب ودروس|كلمات)?\s*(?:الشيخ|الشبخ)?\s*(?:حسن\s+)?(?:بن\s+)?(?:علي\s+)?(?:بن حسن\s+)?(?:ال)?حد+ادي(?:\s*(?:ابو|أبو) عمار)?|(?:ابو|أبو) عمار(?:\s+الحدادي)?")
 SHEIKH = re.compile(r"حدادي|حدّادي")
@@ -150,6 +151,9 @@ def classify2(title, dur):
     return ("v-lectures" if dur >= 900 else "v-fawaid"), t
 
 
+BOOK_SERIES = {sid for _, sid in BOOKS}
+
+
 def own_channel(data, have, listings, dates):
     added, held = [], []
     skip, hold = set(data.get("skip") or []), set(data.get("hold") or [])
@@ -159,6 +163,16 @@ def own_channel(data, have, listings, dates):
             if not YT.match(vid) or vid in have or vid in skip: continue
             if vid in hold: held.append({"id": vid, "title": title, "why": "waiting for the team's check (\"hold\" in data/youtube.json)"}); continue
             if not (isinstance(dur, (int, float)) and dur > 0): held.append({"id": vid, "title": title, "why": "no duration yet (live or upcoming)"}); continue
+            # a numbered lesson of a book this file has a series for («شرح الداء والدواء 5 | … | الجمعة 21 ربيع الآخر 1448هـ»):
+            # the same recording as the recordings channel's, so it is skipped when that lesson is there, else it joins the book's series
+            b = classify(title, {}) if SHEIKH.search(title) and not OTHERS.search(title) else None
+            if b and b.get("n") and b["series"] in BOOK_SERIES:
+                if any(v["series"] == b["series"] and v.get("n") == b["n"] for v in data["videos"]): continue
+                hd = hijri_of(title)
+                if not hd: held.append({"id": vid, "title": title, "why": "no Hijri date in the title"}); continue
+                data["videos"].append({"id": vid, "series": b["series"], "n": b["n"], "hd": hd, "duration": int(dur)}); have.add(vid)
+                added.append({"id": vid, "series": b["series"], "title": f"{b['series']} {b['n']}"})
+                continue
             c = classify2(title, dur)
             if not c: held.append({"id": vid, "title": title, "why": "the Sheikh's channel, but the title doesn't name him (add to data/youtube.json or to \"skip\")"}); continue
             v = {"id": vid, "series": c[0], "title": c[1], "posted": dates.get(vid, ""), "duration": int(dur)}

@@ -47,6 +47,15 @@ added, held = Y.own_channel(data, {"known000001"}, [L], Y.feed_dates(FEED))
 check("own: added", [(v["id"], v["series"]) for v in added], [("aaaaaaaaaa1", "v-fawaid"), ("aaaaaaaaaa2", "v-fawaid")])
 check("own: posted", [v.get("posted") for v in data["videos"][1:]], ["2025-03-09", ""])
 check("own: held", sorted(h["id"] for h in held), ["aaaaaaaaaa3", "holding0001"])
+# a book lesson on the Sheikh's own channel (2026-11-28): «ربيع» the month is not Sheikh Rabi'; a lesson the recordings channel
+# already has is skipped, a new one joins the book's series
+check("others: month rabi", Y.OTHERS.search("الجمعة 21 ربيع الآخر 1448هـ"), None)
+check("others: sheikh rabi", bool(Y.OTHERS.search("كلمة الشيخ ربيع المدخلي")), True)
+d2 = {"videos": [{"id": "Da4yamkpPEk", "series": "v-daa-dawa", "n": 5, "hd": "1448-4-21", "duration": 3000}]}
+L2 = {"entries": [{"id": "uQ5-T707EdI", "title": "شرح الداء والدواء 5 | فضيلة الشيخ حسن بن علي حدادي | الجمعة 21 ربيع الآخر 1448هـ", "duration": 3000},
+                  {"id": "newbook0014", "title": "شرح الداء والدواء 14 | فضيلة الشيخ حسن بن علي حدادي | الجمعة 1 رجب 1448هـ", "duration": 3100}]}
+a2, h2 = Y.own_channel(d2, {"Da4yamkpPEk"}, [L2], {})
+check("own: book lesson", ([v["id"] for v in a2], h2, d2["videos"][-1]), (["newbook0014"], [], {"id": "newbook0014", "series": "v-daa-dawa", "n": 14, "hd": "1448-7-1", "duration": 3100}))
 check("sort key", sorted([{"hd": "1448-3-1"}, {"posted": ""}, {"posted": "2024-06-11"}], key=Y.vkey), [{"hd": "1448-3-1"}, {"posted": "2024-06-11"}, {"posted": ""}])
 print(f"{ok} passed, {fail} failed")
 sys.exit(1 if fail else 0)

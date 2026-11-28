@@ -22,6 +22,18 @@ DIR = ROOT / "data" / "channels"
 # folder (= lesson id prefix) -> the channel to read. masothrbj47 is the folder name the first export used; the
 # channel's real username is Aqar8 (2026-11-20), so it is read by its numeric id.
 CHANNELS = {"h_haddadi7": 1186686748, "masothrbj47": 1456637338}
+USERNAMES = {"h_haddadi7": "h_haddadi7", "masothrbj47": "Aqar8"}
+
+
+def channel(c, folder, chan):
+    """the channel's entity. A bare number is read as a user id by Telethon, and a new login (the sync's saved session) knows
+    no channel yet: so by its public username first, else the channel id among the account's chats (fills Telethon's cache)."""
+    from telethon.tl.types import PeerChannel
+    try: return c.get_entity(USERNAMES[folder])
+    except Exception: pass
+    try: return c.get_entity(PeerChannel(chan))
+    except (ValueError, TypeError): c.get_dialogs()
+    return c.get_entity(PeerChannel(chan))
 RECHECK = 30
 RIYADH = timezone(timedelta(hours=3))   # Telegram Desktop writes local time; the first exports were made in Riyadh
 NOT_INCLUDED = "(File not included. Change data exporting settings to download.)"
@@ -135,7 +147,7 @@ def main(argv=None):
         for folder, chan in CHANNELS.items():
             data = load(folder)
             last = max((m["id"] for m in data["messages"]), default=0)
-            entity = c.get_entity(chan)
+            entity = channel(c, folder, chan)
             msgs = c.get_messages(entity, min_id=max(0, last - RECHECK), limit=None)
             names = {}
             fresh = []
