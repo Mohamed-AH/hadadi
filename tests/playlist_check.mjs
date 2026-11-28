@@ -4,6 +4,7 @@
 //   node tests/playlist_check.mjs http://localhost:8000
 import { chromium } from "playwright";
 import fs from "node:fs";
+import { lessonDay } from "../site/js/core.js";   // the day a lesson was given (its own Hijri date wins over the posting day)
 const B = (process.argv[2] || "http://localhost:8000").replace(/\/$/, "");
 const TONE = fs.readFileSync(new URL("./fixtures/tone.ogg", import.meta.url));
 const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -39,7 +40,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
   await p.click("#play-all"); await p.waitForTimeout(1500);
   let s = await st();
   const order = await p.evaluate(() => [...JSON.parse(localStorage.getItem("queue")).ids]);
-  const dates = await p.evaluate(ids => fetch("/data/library.json").then(r => r.json()).then(d => ids.map(id => d.lessons.find(l => l.id === id)?.date || "")), order);
+  const dates = (await p.evaluate(ids => fetch("/data/library.json").then(r => r.json()).then(d => ids.map(id => d.lessons.find(l => l.id === id) || {})), order)).map(l => lessonDay(l));
   t(W + "play-all queues the khutab newest first (a collection)", order.length > 50 && dates.every((d, i) => !i || !d || !dates[i - 1] || dates[i - 1] >= d) && s.q.i === 0 && !s.paused, JSON.stringify([order.length, dates.slice(0, 3), s]));
   await p.click("#d-next"); await p.waitForTimeout(900);
   s = await st(); t(W + "next button plays queue item 2", s.q.i === 1 && !s.paused, JSON.stringify(s.q.i));
@@ -74,7 +75,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
   await p.goto(B + "/series/tawhid/"); await p.waitForTimeout(1000);
   await p.click("#play-all"); await p.waitForTimeout(900);
   const tq = await p.evaluate(() => JSON.parse(localStorage.getItem("queue")).ids);
-  const td = await p.evaluate(ids => fetch("/data/library.json").then(r => r.json()).then(d => ids.map(id => d.lessons.find(l => l.id === id)?.date || "")), tq);
+  const td = (await p.evaluate(ids => fetch("/data/library.json").then(r => r.json()).then(d => ids.map(id => d.lessons.find(l => l.id === id) || {})), tq)).map(l => lessonDay(l));
   t(W + "a book series queues oldest first", tq.length > 30 && td.every((d, i) => !i || td[i - 1] <= d), JSON.stringify(td.slice(0, 3)));
   t(W + "no errors", errs.length === 0, JSON.stringify(errs));
   await ctx.close();

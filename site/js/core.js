@@ -134,7 +134,7 @@ const HPARTS = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { day: "numer
 function hdDay(hd, near) {
   const [y, m, d] = String(hd).split("-").map(Number), t0 = Date.parse(near + "T12:00:00Z");
   if (!d || isNaN(t0)) return "";
-  for (let k = 0; k <= 60; k++) for (const sg of k ? [-1, 1] : [1]) {
+  for (let k = 0; k <= 400; k++) for (const sg of k ? [-1, 1] : [1]) {
     const t = new Date(t0 + sg * k * 864e5), p = {};
     for (const x of HPARTS.formatToParts(t)) if (x.type === "year" || x.type === "month" || x.type === "day") p[x.type] = parseInt(x.value, 10);
     if (p.year === y && p.month === m && p.day === d) return t.toISOString().slice(0, 10);
