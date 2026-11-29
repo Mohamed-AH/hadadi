@@ -4,8 +4,10 @@ name: Sync
 
 on:
   schedule:
-    # every 3 hours from 06:17 to 00:17 Riyadh time (UTC+3). GitHub may start a scheduled run late; the next run catches up.
-    - cron: "17 3,6,9,12,15,18,21 * * *"
+    # every hour from 06:17 to 00:17 Riyadh time (UTC+3). GitHub starts scheduled runs hours late or skips them (seen
+    # 2026-11-28/29: one run in 8 hours with a 3-hour schedule), so asking hourly keeps the real gap near the planned 3 hours.
+    # A run with nothing new takes under a minute and commits nothing; public repositories have no Actions minutes limit.
+    - cron: "17 3-21 * * *"
   workflow_dispatch:
 
 permissions:

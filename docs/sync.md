@@ -1,6 +1,7 @@
 # Automatic sync (lessons, audio, videos)
 
-`.github/workflows/sync.yml` runs `tools/sync.py` every 3 hours from 06:17 to 00:17 Riyadh time (and on demand:
+`.github/workflows/sync.yml` runs `tools/sync.py` every hour from 06:17 to 00:17 Riyadh time (GitHub starts scheduled runs late or skips
+them, so hourly keeps the real gap near three hours; a run with nothing new takes under a minute) (and on demand:
 `gh workflow run sync.yml -R Mohamed-AH/hadadi`). One run:
 
 1. `tools/tg_fetch.py` reads the new posts of both Telegram channels (the owner's login, read-only) into
@@ -14,7 +15,9 @@
    titles (see the file's docstring), then `tools/import_youtube.mjs`. If YouTube refuses GitHub's servers, the video step is skipped.
 5. `node scripts/build.mjs` must succeed, then the changes are committed to main and Cloudflare redeploys.
 6. The report: the run's summary page on GitHub, and an email to the team inbox (`POST /api/sync-report`, `worker/sync_report.js`,
-   Worker secret `SYNC_TOKEN`) when something was added, held or failed.
+   Worker secret `SYNC_TOKEN`) when something was added, or a held item or problem is new: `data/sync_state.json` keeps what
+   the last email already said, so the same held videos are not emailed every hour (the GitHub summary always lists them).
+   The email goes to the Worker's `MAIL_TO`, which must be a Secret (a plain variable is dropped by the next deploy).
 
 A title fix is still an entry in `data/telegram_overrides.json`; the next run applies it.
 
