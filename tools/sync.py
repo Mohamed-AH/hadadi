@@ -23,7 +23,8 @@ MEDIA = ROOT / "site" / "data" / "media.json"
 GAPS = ROOT / "site" / "data" / "from_videos.json"
 LESSONS = ROOT / "data" / "channels" / "lessons.json"
 REPORT_URLS = ["https://hadadi.emah84.workers.dev/api/sync-report", "https://h-haddadi.com/api/sync-report"]
-FILES = ["data/channels", "site/data/library.json", "site/data/media.json", "data/youtube.json", "site/catalogue.json", "site/data/from_videos.json"]
+STATE = ROOT / "data" / "sync_state.json"   # what the last email already said (held items, problems), so an hourly run does not repeat it
+FILES = ["data/sync_state.json", "data/channels", "site/data/library.json", "site/data/media.json", "data/youtube.json", "site/catalogue.json", "site/data/from_videos.json"]
 ENV = {**os.environ, "TELEGRAM_EXPORTS": str(ROOT / "data" / "channels"), "PYTHONUNBUFFERED": "1"}
 
 
@@ -46,7 +47,7 @@ def changed_files():
 
 
 def restore():
-    run(["git", "checkout", "--", *[f for f in FILES if (ROOT / f).exists()]], check=False)
+    run(["git", "checkout", "--", *[f for f in FILES if (ROOT / f).exists() and f != "data/sync_state.json"]], check=False)
     run(["git", "clean", "-fdq", "--", "data/channels"], check=False)
 
 
@@ -71,7 +72,7 @@ def report(rep):
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f: f.write(text + "\n")
     tok = os.environ.get("SYNC_TOKEN")
-    if not tok or not any(rep.get(k) for k in ("lessons", "videos", "held", "errors")): return
+    if not tok or not (rep.get("lessons") or rep.get("videos") or rep.get("fresh_notices")): return
     body = json.dumps({k: rep.get(k, []) for k in ("lessons", "audio", "videos", "held", "errors")} | {"run": rep.get("run", "")}).encode()
     for u in REPORT_URLS:
         try:
@@ -153,19 +154,27 @@ def main(argv=None):
         rep["errors"].append("Gaps from videos: " + str(e)[:300])
         run(["git", "checkout", "--", "site/data/from_videos.json"], check=False)
 
+    # held items and problems are emailed once, not on every run while they last (the GitHub summary always lists them)
+    notices = sorted(set(rep["held"] + rep["errors"]))
+    said = set(load(STATE, {}).get("reported", []))
+    rep["fresh_notices"] = [x for x in notices if x not in said]
+    if notices != sorted(said):
+        STATE.write_text(json.dumps({"reported": notices}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
     # 5-6. build, commit, push
     files = changed_files()
-    if files:
+    if any(f != "data/sync_state.json" for f in files):
         try:
             run(["node", "scripts/build.mjs"], timeout=900)
         except Exception as e:
             restore()
             rep["errors"].append("The site did not build with the new data, so nothing was published: " + str(e)[:300])
+            rep["fresh_notices"].append(rep["errors"][-1])
             files = []
     if files and not a.no_push:
         parts = [f"{len(rep['lessons'])} lessons" if rep["lessons"] else "", f"{len(rep['audio'])} audio" if rep["audio"] else "",
                  f"{len(rep['videos'])} videos" if rep["videos"] else ""]
-        msg = "Sync: " + (", ".join(x for x in parts if x) or "updated posts")
+        msg = "Sync: " + (", ".join(x for x in parts if x) or ("updated posts" if any(f != "data/sync_state.json" for f in files) else "held items and problems reported"))
         run(["git", "add", "--", *FILES])
         run(["git", "commit", "-q", "-m", msg + ("\n\n" + rep["run"] if rep.get("run") else "")])
         for n in range(4):
@@ -173,6 +182,7 @@ def main(argv=None):
             run(["git", "pull", "-q", "--rebase", "origin", "main"], check=False); time.sleep(5 * (n + 1))
         else:
             rep["errors"].append("Could not push to main; the next run tries again.")
+            rep["fresh_notices"].append(rep["errors"][-1])
     report(rep)
     return 1 if any(not x.startswith("Audio not hosted yet") for x in rep["errors"]) else 0   # a file that failed is retried; the rest needs a look
 
