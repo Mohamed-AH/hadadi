@@ -4,9 +4,8 @@ name: Sync
 
 on:
   schedule:
-    # The Worker's timer starts this every 3 hours, on time (JOBS in worker/index.js, secret GH_TOKEN; workflow_dispatch below).
-    # GitHub's own schedule starts runs hours late or skips them (2026-11-29: once in 8 hours), so it is only a backup here,
-    # twice a day (11:47 and 23:47 Riyadh), in case the Worker's token expires.
+    # twice a day, 11:47 and 23:47 Riyadh (UTC+3) (owner 2026-11-30: "twice daily is more than enough"). GitHub may start a
+    # scheduled run late or skip one; the next run catches up, and `gh workflow run sync.yml` starts one at any time.
     - cron: "47 8,20 * * *"
   workflow_dispatch:
 
