@@ -58,23 +58,23 @@
     "Dl2Hy-iFCKU"
   ],
   "hold": [
-    "LM4Pr3jOdyQ",
-    "xX9RZcVh1IU",
     "9Mm_2xTbg4U",
     "VpiSPgujKY0",
     "iO6Lzka2HXE",
     "yMiBD3OYKgI",
     "wE4EJuqcTHQ",
     "EGf4cyZXWJw",
-    "oYuhBDI1fUQ",
-    "EKNJVS3r_gI"
+    "oYuhBDI1fUQ"
   ],
   "approve": {
-    "EKNJVS3r_gI": {"title": "أبيات من قصيدة حسان بن ثابت في مدح عائشة رضي الله عنها"},
-    "LM4Pr3jOdyQ": {"title": "صيام شهر رمضان", "posted": "2024-03-07"},
-    "xX9RZcVh1IU": {"title": "أهمية شهر شعبان", "posted": "2024-03-05"},
-    "9Mm_2xTbg4U": {"title": "حب المساكين", "posted": "2026-05-09"},
-    "VpiSPgujKY0": {"title": "آداب المساجد", "posted": "2026-05-09"}
+    "9Mm_2xTbg4U": {
+      "title": "حب المساكين",
+      "posted": "2026-05-09"
+    },
+    "VpiSPgujKY0": {
+      "title": "آداب المساجد",
+      "posted": "2026-05-09"
+    }
   },
   "videos": [
     {"id": "Da4yamkpPEk", "series": "v-daa-dawa", "n": 1, "hd": "1448-3-15", "duration": 3452},
@@ -107,6 +107,8 @@
     {"id": "hVjtGbekdiw", "series": "v-sira", "n": 3, "hd": "1448-4-25", "duration": 2488},
     {"id": "VgZM0fTPtno", "series": "v-sira", "n": 4, "hd": "1448-5-9", "duration": 3832},
     {"id": "IPf-XVXN7Xs", "series": "v-sira", "n": 5, "hd": "1448-6-7", "duration": 3614},
+    {"id": "xX9RZcVh1IU", "series": "v-fawaid", "title": "أهمية شهر شعبان", "posted": "2024-03-05", "duration": 99},
+    {"id": "LM4Pr3jOdyQ", "series": "v-fawaid", "title": "صيام شهر رمضان", "posted": "2024-03-07", "duration": 110},
     {"id": "eeuabL_hSA8", "series": "v-fawaid", "title": "النية: أقسامها وأنواعها وأثرها في قبول الأعمال", "posted": "2024-06-11", "duration": 171},
     {"id": "drOertE0HRw", "series": "v-fawaid", "title": "ما أساس الإسلام الذي تُبنى عليه الأعمال؟", "posted": "2024-06-26", "duration": 350},
     {"id": "58Qcd6T-pmA", "series": "v-fawaid", "title": "الدين مبني على أصلين عظيمين", "posted": "2024-06-26", "duration": 161},
@@ -136,6 +138,7 @@
     {"id": "mLEFY2M080g", "series": "v-fawaid", "title": "التعليق الوجيز على كتاب التوحيد: باب من الشرك لبس الحلقة والخيط (١)", "posted": "", "duration": 690},
     {"id": "stA7hQ6pX4k", "series": "v-fawaid", "title": "متى يذهب الناس إلى علمائهم فيجدونهم قردة وخنازير؟", "posted": "", "duration": 218},
     {"id": "aZyeCSbgoTY", "series": "v-fawaid", "title": "معنى الوسطية الحق والرد على المتساهلين والغلاة", "posted": "", "duration": 149},
+    {"id": "EKNJVS3r_gI", "series": "v-fawaid", "title": "أبيات من قصيدة حسان بن ثابت في مدح عائشة رضي الله عنها", "posted": "", "duration": 105},
     {"id": "7cUMDw9RRew", "series": "v-khutab", "title": "خطبة الجمعة: عقيدة أهل السنة في الصحابة", "hd": "1448-4-21", "duration": 1378},
     {"id": "lszJn_-bsTw", "series": "v-khutab", "title": "خطبة الجمعة: الدعاء سلاح عند الفتن", "hd": "1448-5-5", "duration": 1226},
     {"id": "XnH2ekcDQjs", "series": "v-khutab", "title": "خطبة الجمعة ١٢ جمادى الأولى", "hd": "1448-5-12", "duration": 1253},
