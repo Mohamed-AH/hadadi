@@ -33,8 +33,8 @@
     "ACCESS_TEAM_DOMAIN": "mojed.cloudflareaccess.com",
     "ACCESS_AUD": "34547c77501d7ab864819a11a76bba6d6be833e80c43039835ef2bf0781c33be"
   },
-  // Timer: none yet. Keep in step with JOBS in worker/index.js (the Jabri site uses it for its announcements bot and YouTube sync).
-  "triggers": { "crons": [] },
+  // Timer (UTC): starts the sync job every 3 hours, 06:17-00:17 Riyadh (JOBS in worker/index.js; secret GH_TOKEN).
+  "triggers": { "crons": ["17 3,6,9,12,15,18,21 * * *"] },
   // Branch previews (Workers Builds runs `npx wrangler preview` for non-production branches); empty = same settings as production.
   "previews": {}
 }

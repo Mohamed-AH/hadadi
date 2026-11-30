@@ -1,8 +1,9 @@
 # Automatic sync (lessons, audio, videos)
 
-`.github/workflows/sync.yml` runs `tools/sync.py` every hour from 06:17 to 00:17 Riyadh time (GitHub starts scheduled runs late or skips
-them, so hourly keeps the real gap near three hours; a run with nothing new takes under a minute) (and on demand:
-`gh workflow run sync.yml -R Mohamed-AH/hadadi`). One run:
+`.github/workflows/sync.yml` runs `tools/sync.py` every 3 hours from 06:17 to 00:17 Riyadh time, started on time by the site's Worker
+(Cloudflare cron, `JOBS` in `worker/index.js`, secret `GH_TOKEN`; GitHub's own schedule skips runs, so it is only a
+twice-a-day backup), and on demand
+(`gh workflow run sync.yml -R Mohamed-AH/hadadi`). One run:
 
 1. `tools/tg_fetch.py` reads the new posts of both Telegram channels (the owner's login, read-only) into
    `data/channels/<folder>/result.json`, the channels' history in the shape of a Telegram Desktop export (committed; the
@@ -32,3 +33,14 @@ Secrets > Add, type Secret). If Telegram ever ends the login, the report says so
 setup_sync.sh again.
 
 Tests: `python tests/tg_fetch_check.py` (needs telethon), `python tests/youtube_sync_check.py`, `node tests/sync_report_check.mjs`.
+
+## The timer's token (once, owner)
+
+The Worker starts the job through GitHub's API, so Cloudflare needs a GitHub token that can do only that:
+1. github.com → profile picture → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** →
+   Generate new token. Name `hadadi-timer`; Expiration: 1 year (set a reminder); Repository access: *Only select
+   repositories* → `Mohamed-AH/hadadi`; Permissions → Repository permissions → **Actions: Read and write**. Nothing else.
+2. Cloudflare → Workers & Pages → hadadi → Settings → Variables and Secrets → Add: type *Secret*, name `GH_TOKEN`, the
+   token as the value → Deploy. Never paste it anywhere else.
+3. Check: https://h-haddadi.com/health shows `"timer": "ok"`, and the next run in `gh run list -R Mohamed-AH/hadadi -w sync.yml`
+   shows `workflow_dispatch` at :17. The Worker's Logs show `sync.yml: 204`; `401` means the token expired or lacks the permission.

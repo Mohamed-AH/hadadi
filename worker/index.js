@@ -18,7 +18,9 @@ export const disposition = name => `attachment; filename="lesson.m4a"; filename*
 /* Timer (Cloudflare cron triggers in wrangler.jsonc, UTC): GitHub drops most scheduled Actions runs, so the Worker starts them
    through the API instead. Needs the secret GH_TOKEN (fine-grained token, this repo only, Actions: read and write). */
 export const REPO = "Mohamed-AH/hadadi";
-export const JOBS = {};   // no timers yet (the announcements bot and a YouTube sync can be added later, as on the Jabri site)
+/* the sync job (.github/workflows/sync.yml): every 3 hours from 06:17 to 00:17 Riyadh (UTC+3), on time. GitHub's own schedule
+   (in sync.yml) stays as a twice-a-day backup, in case GH_TOKEN expires. Keep in step with "crons" in wrangler.jsonc. */
+export const JOBS = { "17 3,6,9,12,15,18,21 * * *": "sync.yml" };
 export async function dispatch(workflow, env, fetcher = fetch) {
   if (!env.GH_TOKEN) { console.log("GH_TOKEN is not set: not starting " + workflow); return 0; }
   const r = await fetcher(`https://api.github.com/repos/${REPO}/actions/workflows/${workflow}/dispatches`, { method: "POST",
@@ -42,7 +44,7 @@ export async function health(env, fetcher = fetch) {
   let key = "";
   r.audio_bucket = await check(async () => (key = (await env.MEDIA.list({ prefix: "audio/", limit: 1 })).objects[0]?.key || ""));
   r.audio_public = key ? await check(async () => (await fetcher(`${MEDIA_HOST}/${key}`, { method: "HEAD", signal: t() })).ok) : "fail";
-  r.timer = env.GH_TOKEN ? "ok" : "no GH_TOKEN";   // informational: the bot and YouTube sync still have GitHub's own schedules
+  r.timer = env.GH_TOKEN ? "ok" : "no GH_TOKEN";   // informational: without it the sync falls back to GitHub's twice-a-day schedule
   const ok = ["site", "data", "audio_bucket", "audio_public"].every(k => r[k] === "ok");
   return new Response(JSON.stringify({ ok, ...r, time: new Date().toISOString() }), { status: ok ? 200 : 503,
     headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
