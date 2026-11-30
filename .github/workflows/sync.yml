@@ -4,8 +4,9 @@ name: Sync
 
 on:
   schedule:
-    # every 3 hours from 06:17 to 00:17 Riyadh time (UTC+3). GitHub may start a scheduled run late; the next run catches up.
-    - cron: "17 3,6,9,12,15,18,21 * * *"
+    # twice a day, 11:47 and 23:47 Riyadh (UTC+3) (owner 2026-11-30: "twice daily is more than enough"). GitHub may start a
+    # scheduled run late or skip one; the next run catches up, and `gh workflow run sync.yml` starts one at any time.
+    - cron: "47 8,20 * * *"
   workflow_dispatch:
 
 permissions:
