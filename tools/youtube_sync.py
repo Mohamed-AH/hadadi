@@ -14,6 +14,9 @@ the plan): its titles carry no date and often don't name him, and it also repost
 (and no other scholar) is added with "posted" = its upload day from the channel feed (the newest 15; "" when not there) to v-khutab
 («خطبة…»), v-lectures (15 minutes or more) or v-fawaid; any other new video is held for review, except those in "skip"; those in
 "hold" (unclear, to be checked by the team) are held until moved to the videos or to "skip".
+"approve" is how the team clears a held video without knowing its length: {"<id>": {"title": ..., "posted"?: "YYYY-MM-DD",
+"series"?: ...}}. The next run adds it with its duration from the listing (series: v-lectures at 15 minutes or more, else
+v-fawaid, unless given) and takes it off "hold" and "approve".
 Then run: node tools/import_youtube.mjs
 
 Usage: python tools/youtube_sync.py [--listing file.json] [--listing2 file.json] [--feed feed.xml] [--dry-run]   -> JSON summary on stdout
@@ -156,11 +159,20 @@ BOOK_SERIES = {sid for _, sid in BOOKS}
 
 def own_channel(data, have, listings, dates):
     added, held = [], []
-    skip, hold = set(data.get("skip") or []), set(data.get("hold") or [])
+    skip, hold, approve = set(data.get("skip") or []), set(data.get("hold") or []), data.get("approve") or {}
     for j in listings:
         for e in entries(j):
             vid, title, dur = e.get("id", ""), " ".join((e.get("title") or "").split()), e.get("duration")
             if not YT.match(vid) or vid in have or vid in skip: continue
+            if vid in approve and isinstance(dur, (int, float)) and dur > 0:   # cleared by the team: their title, YouTube's length
+                ok = approve[vid]
+                v = {"id": vid, "series": ok.get("series") or ("v-lectures" if dur >= 900 else "v-fawaid"), "title": ok["title"],
+                     "posted": ok.get("posted") or dates.get(vid, ""), "duration": int(dur)}
+                data["videos"].append(v); have.add(vid)
+                data["hold"] = [x for x in data.get("hold") or [] if x != vid]
+                del approve[vid]
+                added.append({"id": vid, "series": v["series"], "title": v["title"]})
+                continue
             if vid in hold: held.append({"id": vid, "title": title, "why": "waiting for the team's check (\"hold\" in data/youtube.json)"}); continue
             if not (isinstance(dur, (int, float)) and dur > 0): held.append({"id": vid, "title": title, "why": "no duration yet (live or upcoming)"}); continue
             # a numbered lesson of a book this file has a series for («شرح الداء والدواء 5 | … | الجمعة 21 ربيع الآخر 1448هـ»):

@@ -56,6 +56,13 @@ L2 = {"entries": [{"id": "uQ5-T707EdI", "title": "شرح الداء والدوا
                   {"id": "newbook0014", "title": "شرح الداء والدواء 14 | فضيلة الشيخ حسن بن علي حدادي | الجمعة 1 رجب 1448هـ", "duration": 3100}]}
 a2, h2 = Y.own_channel(d2, {"Da4yamkpPEk"}, [L2], {})
 check("own: book lesson", ([v["id"] for v in a2], h2, d2["videos"][-1]), (["newbook0014"], [], {"id": "newbook0014", "series": "v-daa-dawa", "n": 14, "hd": "1448-7-1", "duration": 3100}))
+# a held video the team cleared ("approve"): their title and date, YouTube's length, off "hold" and "approve"
+d3 = {"videos": [], "hold": ["holding0002", "holding0003"], "approve": {"holding0002": {"title": "آداب المساجد", "posted": "2026-05-09"}, "holding0003": {"title": "طويل"}}}
+L3 = {"entries": [{"id": "holding0002", "title": "٩ مايو، ٢٠٢٦", "duration": 300}, {"id": "holding0003", "title": "x", "duration": 2000}]}
+a3, h3 = Y.own_channel(d3, set(), [L3], {"holding0003": "2024-01-02"})
+check("approve: added", (d3["videos"], h3, d3["hold"], d3["approve"]),
+      ([{"id": "holding0002", "series": "v-fawaid", "title": "آداب المساجد", "posted": "2026-05-09", "duration": 300},
+        {"id": "holding0003", "series": "v-lectures", "title": "طويل", "posted": "2024-01-02", "duration": 2000}], [], [], {}))
 check("sort key", sorted([{"hd": "1448-3-1"}, {"posted": ""}, {"posted": "2024-06-11"}], key=Y.vkey), [{"hd": "1448-3-1"}, {"posted": "2024-06-11"}, {"posted": ""}])
 print(f"{ok} passed, {fail} failed")
 sys.exit(1 if fail else 0)
