@@ -63,6 +63,12 @@ a3, h3 = Y.own_channel(d3, set(), [L3], {"holding0003": "2024-01-02"})
 check("approve: added", (d3["videos"], h3, d3["hold"], d3["approve"]),
       ([{"id": "holding0002", "series": "v-fawaid", "title": "آداب المساجد", "posted": "2026-05-09", "duration": 300},
         {"id": "holding0003", "series": "v-lectures", "title": "طويل", "posted": "2024-01-02", "duration": 2000}], [], [], {}))
+# a past live stream has no length in the listing: the approved video is asked for by itself (2026-12-01: 2 of the 5 stayed held)
+d4 = {"videos": [], "hold": ["livestrm001", "livestrm002"], "approve": {"livestrm001": {"title": "حب المساكين", "posted": "2026-05-09"}, "livestrm002": {"title": "آداب المساجد"}}}
+L4 = {"entries": [{"id": "livestrm001", "title": "٩ مايو، ٢٠٢٦", "duration": None}, {"id": "livestrm002", "title": "٩ مايو، ٢٠٢٦"}]}
+a4, h4 = Y.own_channel(d4, set(), [L4], {}, probe=lambda v: {"livestrm001": 2400}.get(v, 0))
+check("approve: live stream probed", ([(v["id"], v["series"], v["duration"]) for v in d4["videos"]], [h["id"] for h in h4], d4["hold"]),
+      ([("livestrm001", "v-lectures", 2400)], ["livestrm002"], ["livestrm002"]))
 check("sort key", sorted([{"hd": "1448-3-1"}, {"posted": ""}, {"posted": "2024-06-11"}], key=Y.vkey), [{"hd": "1448-3-1"}, {"posted": "2024-06-11"}, {"posted": ""}])
 print(f"{ok} passed, {fail} failed")
 sys.exit(1 if fail else 0)

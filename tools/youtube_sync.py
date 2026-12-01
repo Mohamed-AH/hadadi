@@ -15,7 +15,8 @@ the plan): its titles carry no date and often don't name him, and it also repost
 («خطبة…»), v-lectures (15 minutes or more) or v-fawaid; any other new video is held for review, except those in "skip"; those in
 "hold" (unclear, to be checked by the team) are held until moved to the videos or to "skip".
 "approve" is how the team clears a held video without knowing its length: {"<id>": {"title": ..., "posted"?: "YYYY-MM-DD",
-"series"?: ...}}. The next run adds it with its duration from the listing (series: v-lectures at 15 minutes or more, else
+"series"?: ..., "duration"?: seconds}}. The next run adds it with its duration from the listing (or from the video itself,
+for a past live stream, which the listing gives none) (series: v-lectures at 15 minutes or more, else
 v-fawaid, unless given) and takes it off "hold" and "approve".
 Then run: node tools/import_youtube.mjs
 
@@ -117,6 +118,18 @@ def listing(url=CHANNEL):
     return json.loads(out.stdout)
 
 
+def probe_duration(vid):
+    """-> the length of one video in seconds, or 0. The channel listing has none for past live streams (their titles are just
+    the date, e.g. «٩ مايو، ٢٠٢٦»), so an approved video without one is asked for by itself."""
+    try:
+        out = subprocess.run(["yt-dlp", "-J", "--skip-download", "--no-warnings", f"https://www.youtube.com/watch?v={vid}"],
+                             capture_output=True, text=True, timeout=120)
+        d = json.loads(out.stdout).get("duration") if out.returncode == 0 else 0
+        return int(d) if isinstance(d, (int, float)) and d > 0 else 0
+    except Exception:
+        return 0
+
+
 def entries(j):
     for e in j.get("entries") or []:
         if e.get("_type") == "playlist" or e.get("entries"):
@@ -157,13 +170,15 @@ def classify2(title, dur):
 BOOK_SERIES = {sid for _, sid in BOOKS}
 
 
-def own_channel(data, have, listings, dates):
+def own_channel(data, have, listings, dates, probe=probe_duration):
     added, held = [], []
     skip, hold, approve = set(data.get("skip") or []), set(data.get("hold") or []), data.get("approve") or {}
     for j in listings:
         for e in entries(j):
             vid, title, dur = e.get("id", ""), " ".join((e.get("title") or "").split()), e.get("duration")
             if not YT.match(vid) or vid in have or vid in skip: continue
+            if vid in approve and not (isinstance(dur, (int, float)) and dur > 0):   # a past live stream: no length in the listing
+                dur = approve[vid].get("duration") or probe(vid)
             if vid in approve and isinstance(dur, (int, float)) and dur > 0:   # cleared by the team: their title, YouTube's length
                 ok = approve[vid]
                 v = {"id": vid, "series": ok.get("series") or ("v-lectures" if dur >= 900 else "v-fawaid"), "title": ok["title"],
@@ -173,6 +188,7 @@ def own_channel(data, have, listings, dates):
                 del approve[vid]
                 added.append({"id": vid, "series": v["series"], "title": v["title"]})
                 continue
+            if vid in approve: held.append({"id": vid, "title": approve[vid].get("title") or title, "why": "approved, but YouTube gave no length this run (retried next run; or add \"duration\" in seconds to its \"approve\" entry)"}); continue
             if vid in hold: held.append({"id": vid, "title": title, "why": "waiting for the team's check (\"hold\" in data/youtube.json)"}); continue
             if not (isinstance(dur, (int, float)) and dur > 0): held.append({"id": vid, "title": title, "why": "no duration yet (live or upcoming)"}); continue
             # a numbered lesson of a book this file has a series for («شرح الداء والدواء 5 | … | الجمعة 21 ربيع الآخر 1448هـ»):
