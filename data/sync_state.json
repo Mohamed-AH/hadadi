@@ -1,6 +1,6 @@
 {
  "reported": [
-  "Video https://youtu.be/9Mm_2xTbg4U: waiting for the team's check (\"hold\" in data/youtube.json). ٩ مايو، ٢٠٢٦",
-  "Video https://youtu.be/VpiSPgujKY0: waiting for the team's check (\"hold\" in data/youtube.json). ٩ مايو، ٢٠٢٦"
+  "Video https://youtu.be/9Mm_2xTbg4U: approved, but YouTube gave no length this run (retried next run; or add \"duration\" in seconds to its \"approve\" entry). حب المساكين",
+  "Video https://youtu.be/VpiSPgujKY0: approved, but YouTube gave no length this run (retried next run; or add \"duration\" in seconds to its \"approve\" entry). آداب المساجد"
  ]
 }
