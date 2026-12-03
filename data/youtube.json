@@ -58,24 +58,13 @@
     "Dl2Hy-iFCKU"
   ],
   "hold": [
-    "9Mm_2xTbg4U",
-    "VpiSPgujKY0",
     "iO6Lzka2HXE",
     "yMiBD3OYKgI",
     "wE4EJuqcTHQ",
     "EGf4cyZXWJw",
     "oYuhBDI1fUQ"
   ],
-  "approve": {
-    "9Mm_2xTbg4U": {
-      "title": "حب المساكين",
-      "posted": "2026-05-09"
-    },
-    "VpiSPgujKY0": {
-      "title": "آداب المساجد",
-      "posted": "2026-05-09"
-    }
-  },
+  "approve": {},
   "videos": [
     {"id": "Da4yamkpPEk", "series": "v-daa-dawa", "n": 1, "hd": "1448-3-15", "duration": 3452},
     {"id": "ZLCQ_Oi5-Gg", "series": "v-daa-dawa", "n": 2, "hd": "1448-3-22", "duration": 3092},
@@ -118,6 +107,8 @@
     {"id": "G3cMIW05onA", "series": "v-fawaid", "title": "رمضان شهر القرآن: كيف كان حال السلف الصالح فيه", "posted": "2025-03-01", "duration": 202},
     {"id": "wuFDq_Pwjlw", "series": "v-fawaid", "title": "ثمرة الإحسان في رمضان وغيره", "posted": "2025-03-02", "duration": 95},
     {"id": "yg6KdWJ0jGQ", "series": "v-fawaid", "title": "فضل أبي بكر الصديق رضي الله عنه على الأمة", "posted": "2025-03-03", "duration": 94},
+    {"id": "9Mm_2xTbg4U", "series": "v-fawaid", "title": "حب المساكين", "posted": "2026-05-09", "duration": 90},
+    {"id": "VpiSPgujKY0", "series": "v-fawaid", "title": "آداب المساجد", "posted": "2026-05-09", "duration": 121},
     {"id": "GpybcfhFc5Q", "series": "v-fawaid", "title": "سفر المرأة بغير محرم: كلام العلماء فيه بالتفصيل", "posted": "", "duration": 583},
     {"id": "ZnLJ0JtCUok", "series": "v-fawaid", "title": "سر النجاح وأساس الفلاح", "posted": "", "duration": 91},
     {"id": "iz1djYw_vQ4", "series": "v-fawaid", "title": "كفر النعم من أعظم أسباب زوال الأمن", "posted": "", "duration": 181},
