@@ -2,39 +2,6 @@
 "series": [],
 "lessons": [
 {
-"id": "yt-8S_ncn_YKhg",
-"title": "شرح كتاب الكبائر — الدرس الأول",
-"series": "kabair",
-"kind": "audio",
-"src": "",
-"yt": "8S_ncn_YKhg",
-"hd": "1448-3-27",
-"date": "2026-09-09",
-"duration": 2837
-},
-{
-"id": "yt-EBjDGS-dmQA",
-"title": "شرح كتاب الكبائر — الدرس الثالث",
-"series": "kabair",
-"kind": "audio",
-"src": "",
-"yt": "EBjDGS-dmQA",
-"hd": "1448-4-26",
-"date": "2026-10-07",
-"duration": 2452
-},
-{
-"id": "yt-saDte5a0yFA",
-"title": "شرح كتاب الكبائر — الدرس الرابع",
-"series": "kabair",
-"kind": "audio",
-"src": "",
-"yt": "saDte5a0yFA",
-"hd": "1448-5-10",
-"date": "2026-10-21",
-"duration": 3120
-},
-{
 "id": "yt-fAGDB0l5aGA",
 "title": "مختصر السيرة النبوية — المجلس الأول",
 "series": "sira",
@@ -66,61 +33,6 @@
 "hd": "1448-6-7",
 "date": "2026-11-17",
 "duration": 3614
-},
-{
-"id": "yt-GEFx--RIya4",
-"title": "شرح الوابل الصيب لابن القيم — المجلس الأول",
-"series": "wabil",
-"kind": "audio",
-"src": "",
-"yt": "GEFx--RIya4",
-"hd": "1448-3-28",
-"date": "2026-09-10",
-"duration": 4777
-},
-{
-"id": "yt-ypH7oI-4VLk",
-"title": "شرح الوابل الصيب لابن القيم — المجلس الثاني",
-"series": "wabil",
-"kind": "audio",
-"src": "",
-"yt": "ypH7oI-4VLk",
-"hd": "1448-4-13",
-"date": "2026-09-24",
-"duration": 4627
-},
-{
-"id": "yt-mT7VPmxfwP4",
-"title": "شرح الوابل الصيب لابن القيم — المجلس الرابع",
-"series": "wabil",
-"kind": "audio",
-"src": "",
-"yt": "mT7VPmxfwP4",
-"hd": "1448-4-27",
-"date": "2026-10-08",
-"duration": 3689
-},
-{
-"id": "yt-pDF94N-DTHo",
-"title": "شرح الوابل الصيب لابن القيم — المجلس السادس",
-"series": "wabil",
-"kind": "audio",
-"src": "",
-"yt": "pDF94N-DTHo",
-"hd": "1448-5-11",
-"date": "2026-10-22",
-"duration": 4597
-},
-{
-"id": "yt-ktxELgwlwRw",
-"title": "شرح الوابل الصيب لابن القيم — ١٨ جمادى الأولى ١٤٤٨هـ",
-"series": "wabil",
-"kind": "audio",
-"src": "",
-"yt": "ktxELgwlwRw",
-"hd": "1448-5-18",
-"date": "2026-10-29",
-"duration": 4625
 }
 ]
 }
