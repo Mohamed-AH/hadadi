@@ -3,7 +3,7 @@
 Reads  $TELEGRAM_EXPORTS/{h_haddadi7,masothrbj47}/result.json (Telegram Desktop JSON exports; a missing one is skipped)
 Writes $TELEGRAM_EXPORTS/lessons.json (input of tools/import_telegram.py)
 """
-import json, os, re, collections, unicodedata
+import json, math, os, re, collections, unicodedata
 from datetime import datetime
 
 ROOT = os.environ.get('TELEGRAM_EXPORTS', 'telegram')   # folder with h_haddadi7/result.json and masothrbj47/result.json
@@ -369,6 +369,74 @@ def merge_same_title(lessons):
     return out
 
 
+def hijri_ord(y, m, d):
+    """Gregorian ordinal of a Hijri date (tabular calendar, a day or two from Umm al-Qura: enough to compare days)."""
+    return int(d + math.ceil(29.5 * (m - 1)) + (y - 1) * 354 + (3 + 11 * y) // 30 + 1948439.5 - 1 - 1721424.5)
+
+
+def hd_ord(hd):
+    p = [int(x) for x in str(hd or '').split('-') if x.isdigit()]
+    return hijri_ord(*p) if len(p) == 3 and p[1] and p[2] else None
+
+
+def videos():
+    """The Sheikh's videos (site/catalogue.json from tools/import_youtube.mjs): their numbers and Hijri days date the audio."""
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'site', 'catalogue.json')
+    return json.load(open(p, encoding='utf-8')).get('lessons', []) if os.path.exists(p) else []
+
+
+NAME_NO = re.compile(r'^(?P<book>.*?[\u0621-\u064A])\s*(?P<n>\d{1,3})\s+(?=فضيلة|الشيخ|حسن|لفضيلة|[\u0621-\u064A]+\s+\d)')
+NAME_DAY = re.compile(r'(?<!\d)(\d{1,2})\s+(محرم|صفر|ربيع|جمادى|جمادي|رجب|شعبان|رمضان|شوال|ذو القعدة|ذي القعدة|ذو الحجة|ذي الحجة)'
+                      r'(?:\s+(ال[أا]ولى|ال[آا]خرة|الثانية|ال[أا]ول|ال[آا]خر|الثاني)(?![ء-ي]))?(?:\s*(14\d\d))?')
+NUM_WORDS = {n: w for w, n in ORDINALS.items() if w != 'الاول'}
+
+
+def named_by_file(lessons, vids):
+    """Audio posted with no caption, named only by its file (2026-12-03: «شرح_الوابل_الصيب_2_فضيلة_الشيخ_…_الخميس_13_ربيع_الآخر.m4a»,
+    eleven old lessons of الوابل الصيب and الكبائر uploaded at once, weeks after they were given). In a book series the file name
+    gives the lesson's number and its day without a year, often with a bare «ربيع» / «جمادى». The day comes from the video of
+    that lesson when there is one (same number, or an unnumbered video on one of the possible days), else from the name when
+    only one day fits; the title is the house style «<series> — المجلس الثاني». A file that repeats a lesson already posted
+    (same number, same day) is held as «same lesson as <id>»."""
+    units = collections.defaultdict(collections.Counter)
+    for l in lessons:
+        m = PART.search(clean(l['title']))
+        if m and l['title_source'] != 'file name': units[l['series']][m.group(1).replace('القاء', 'اللقاء')] += 1
+    for l in lessons:
+        if l['title_source'] != 'file name' or l['series'] not in BOOK_SERIES or not l.get('file_name'):
+            continue
+        c = clean(re.sub(r'\.[A-Za-z0-9]{2,4}$', '', l['file_name'])).replace('#', ' ').translate(AR_DIGITS)
+        c = re.sub(r'\s+', ' ', c)
+        m = NAME_NO.match(c)
+        if not m or PART.search(m.group('book')):
+            continue
+        n, post = int(m.group('n')), datetime.fromisoformat(l['date'][:10]).toordinal()
+        near = lambda hd: hd_ord(hd) is not None and -2 <= post - hd_ord(hd) < 354         # given before it was posted, within a Hijri year
+        days = []
+        dm = NAME_DAY.search(c, m.end('n'))
+        if dm:
+            d, w, q, y = int(dm.group(1)), dm.group(2).replace('جمادي', 'جمادى'), dm.group(3), dm.group(4)
+            key = norm_ar(w + (' ' + q if q else ''))
+            months = [v for k, v in MONTHS.items() if norm_ar(k) == key][:1] or {'ربيع': [3, 4], 'جمادى': [5, 6]}.get(w, [])
+            year = hijri_year(l['date'])
+            days = [f'{yy}-{mm}-{d}' for yy in ([int(y)] if y else [year, year - 1]) for mm in months if near(f'{yy}-{mm}-{d}')]
+        mine = [v for v in vids if v.get('series') == 'v-' + l['series'] and near(v.get('hd'))]
+        v = next((v for v in mine if v.get('n') == n and (not dm or v['hd'] in days)), None) \
+            or next((v for v in mine if v.get('n') is None and v['hd'] in days), None)
+        hd = v['hd'] if v else (days[0] if len(days) == 1 else '')
+        unit = (units[l['series']].most_common(1) or [('الدرس', 0)])[0][0]
+        l['title'] = f"{l['series_title']} — {unit} {NUM_WORDS.get(n) or str(n).translate(str.maketrans('0123456789', '٠١٢٣٤٥٦٧٨٩'))}"
+        l['lesson_number'], l['part'], l['hijri'] = n, None, hd or l['hijri']
+        before = [o for o in lessons if o is not l and o['series'] == l['series'] and (o['date'], o['id']) < (l['date'], l['id'])
+                  and not any(f.startswith('same ') for f in o['flags'])]
+        num = lambda o: o.get('lesson_number') or part_label(o['title'])[1]
+        close = lambda o: o['duration_min'] and l['duration_min'] and abs(o['duration_min'] - l['duration_min']) <= 0.1 * max(o['duration_min'], l['duration_min'])
+        same = next((o for o in before if l['hijri'] and o['hijri'] == l['hijri'] and (num(o) == n or (num(o) is None and close(o)))), None) \
+            or next((o for o in before if not l['hijri'] and num(o) == n and post - datetime.fromisoformat(o['date'][:10]).toordinal() <= 400), None)
+        if same:     # no day in the name: the same number posted again within the year is held for a person to check
+            l['flags'].append(('same lesson as ' if l['hijri'] else 'same number as (check) ') + same['id'])
+
+
 def link_post(x, ch):
     """A text post whose answer/recording is a link to an audio file elsewhere: a lesson whose own post is the description."""
     t = text_of(x)
@@ -484,8 +552,8 @@ def main():
             if title and hd0 and hd0.split('-')[0] not in title.translate(AR_DIGITS):
                 title += ' ' + hd0.replace('-', '/')
             source = 'description post' if title else ''
-        blob = clean(' '.join(caps + [n or '' for n in names] + ([good_ann[1]] if good_ann else [])))
-        tb = clean(title)
+        blob = clean(' '.join(caps + [n or '' for n in names] + ([good_ann[1]] if good_ann else []))).replace('#', '')   # «شرح_كتاب_#الكبائر_4.m4a»
+        tb = clean(title).replace('#', '')
         series = ('', '', '') if cut else next(((sid, t, sec) for sid, t, sec, rx in SERIES_RE   # the title names the book
                        if rx.search(tb) or rx.search(tb.replace(' ', ''))), ('', '', ''))
         if not series[0]:                                                                   # ... else the post around it
@@ -560,8 +628,11 @@ def main():
                           else l['title']) + ' — ' + part
         elif l['title'] and part and l['series'] in BOOK_SERIES and re.fullmatch(r'(?:شرح\s*)?' + PART.pattern + r'\s*(?:\d{1,3})?\s*(?:و?ال[أا]خير)?\s*(?:\d{1,3})?\s*(?:و?ال[أا]خير)?', clean(l['title']).translate(AR_DIGITS)):
             l['title'] = l['series_title'] + ' — ' + part      # «شرح الحديث 30» alone -> «التعليق على بهجة قلوب الأبرار — الحديث ٣٠»
+    named_by_file(lessons, videos())
     groups = collections.defaultdict(list)
     for l in lessons:
+        if any(f.startswith('same ') for f in l['flags']):
+            continue
         groups[(l['series'], l['title'])].append(l)
     for (sid, t), ls in groups.items():   # still the same title: the Hijri date if they differ, else «الجزء ١ / ٢» (two recordings of one sitting)
         if not t or len(ls) < 2:

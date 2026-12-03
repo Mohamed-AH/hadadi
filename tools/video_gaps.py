@@ -12,6 +12,8 @@ import datetime as dt, json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from telegram_lessons import hd_ord  # noqa: E402
 LIBRARY, CATALOGUE, OUT = ROOT / "site/data/library.json", ROOT / "site/catalogue.json", ROOT / "site/data/from_videos.json"
 UNITS = ["", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"]
 TENS = ["", "", "العشرون", "الثلاثون", "الأربعون", "الخمسون", "الستون", "السبعون", "الثمانون", "التسعون"]
@@ -61,6 +63,12 @@ def unit_word(lessons):
     return max(set(seen), key=seen.count) if seen else "الدرس"
 
 
+def day(l):
+    """The day a lesson was given: its Hijri date when it has one (old lessons uploaded late, 2026-12-03), else the posting day."""
+    o = hd_ord(l.get("hd"))
+    return dt.date.fromordinal(o) if o else dt.date.fromisoformat(l["date"])
+
+
 def gaps(lib, cat):
     meta = {s["id"]: s for s in lib["series"]}
     audio = {}
@@ -72,10 +80,10 @@ def gaps(lib, cat):
         sid = v["series"][2:] if v["series"].startswith("v-") else ""
         if not sid or sid not in meta or v["series"] not in numbered: continue
         n = v.get("n") if isinstance(v.get("n"), int) else None
-        day = dt.date.fromisoformat(v["date"])
-        mine = [l for l in audio.get(sid, []) if l.get("date") and abs((dt.date.fromisoformat(l["date"]) - day).days) <= RUN]
+        vday = dt.date.fromisoformat(v["date"])
+        mine = [l for l in audio.get(sid, []) if l.get("date") and abs((day(l) - vday).days) <= RUN]
         if n is not None and any(number(l["title"]) == n for l in mine): continue
-        if any(0 <= (dt.date.fromisoformat(l["date"]) - day).days <= NEAR and (n is None or number(l["title"]) is None) for l in mine): continue
+        if any(-1 <= (day(l) - vday).days <= NEAR and (n is None or number(l["title"]) is None) for l in mine): continue
         # a video with no number in its own title (الوابل «١٨ جمادى الأولى») keeps its date as the title: its number is not guessed
         name = f"{unit_word(mine or audio.get(sid, []))} {ordinal(n)}" if n is not None else hijri(v["hd"])
         out.append({"id": f"yt-{v['id']}", "title": f"{meta[sid]['title']} — {name}", "series": sid,

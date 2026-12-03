@@ -37,11 +37,17 @@ check(g[0]["title"] == "الداء — المجلس الثاني" and g[0]["yt"]
 check(g[0]["duration"] == 61 and g[0]["hd"] == "1448-3-22" and g[0]["date"] == "2026-09-04", "date and duration from the video")
 check(g[1]["title"] == "السيرة — الدرس الأول", "unit word falls back to the series' titles")
 
+# an old lesson posted weeks late is matched by its own Hijri day, not the posting day (2026-12-03)
+late = {"series": lib["series"], "lessons": lib["lessons"] + [
+    {"id": "a7", "series": "daa", "title": "الداء — المجلس السابع", "hd": "1448-5-18", "date": "2026-12-03"}]}
+check([l["id"] for l in gaps(late, cat)] == ["yt-AAAAAAAAAA2", "yt-BBBBBBBBBB1"], "late upload closes the unnumbered video's gap")
+
 # the real data: the gaps reported on 2026-11-22 are filled
 root = Path(__file__).resolve().parent.parent
 real = gaps(json.loads((root / "site/data/library.json").read_text("utf-8")), json.loads((root / "site/catalogue.json").read_text("utf-8")))
-want = {("kabair", "8S_ncn_YKhg"), ("kabair", "EBjDGS-dmQA"), ("kabair", "saDte5a0yFA"), ("wabil", "ktxELgwlwRw")}
-check(want <= {(l["series"], l["yt"]) for l in real}, "الكبائر 1/3/4 and الوابل «١٨ جمادى الأولى» filled")
+# 2026-12-03 the team posted الكبائر 1/3/4 and الوابل 1/2/4/6/7 (one of them the unnumbered «١٨ جمادى الأولى» video): no gap left there
+check(not any(l["series"] in ("kabair", "wabil") for l in real), "الكبائر and الوابل gaps closed by the audio posted late")
+check({l["yt"] for l in real} == {"fAGDB0l5aGA", "VgZM0fTPtno", "IPf-XVXN7Xs"}, "only مختصر السيرة 1/4/5 still from the videos")
 # the team posted الداء والدواء 4/8/9/11 on Telegram (2026-11-28): the audio closes those gaps
 check(not any(l["series"] == "daa-dawa" for l in real), "الداء والدواء gaps closed by the posted audio")
 check(not any(l["series"] in ("khutab", "lectures") for l in real), "khutab and talks are not sequences")
