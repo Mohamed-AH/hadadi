@@ -38,6 +38,12 @@ check(by["1417"]["flags"] == ["same lesson as h_haddadi7-1334"], f"same day, unn
 check(by["1500"]["flags"] == ["same number as (check) h_haddadi7-1236"], f"no day, number already posted: {by['1500']['flags']}")
 check(not by["1236"]["flags"] and by["1236"]["title"].endswith("الخامس"), "caption lessons untouched")
 
+# a voice note whose caption is its file name (2026-12-04, الوابل 9)
+v = L(1429, "شرح الوابل الصيب 9", "2026-12-04", src="caption")
+v["caption"] = "شرح_الوابل_الصيب_9_فضيلة_الشيخ_حسن_بن_علي_حدادي_الخميس_23_جمادى_الآخرة_1448هـ_جامع_البيان_حي_الصفا"
+named_by_file([L(1236, "شرح الوابل الصيب لابن القيم — المجلس الخامس", "2026-10-15", hd="1448-5-4", n=5), v], [])
+check(v["title"] == "شرح الوابل الصيب لابن القيم — المجلس التاسع" and v["hijri"] == "1448-6-23", "caption that is a file name: " + v["title"])
+
 # «#» in a file name no longer hides the book from the series patterns («شرح_كتاب_#الكبائر_4»)
 blob = clean("شرح_كتاب_#الكبائر_4_فضيلة_الشيخ.m4a").replace("#", "")
 check(next(sid for sid, _, _, rx in SERIES_RE if rx.search(blob)) == "kabair", "hashtag in a file name")
