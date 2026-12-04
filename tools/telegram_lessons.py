@@ -403,9 +403,12 @@ def named_by_file(lessons, vids):
         m = PART.search(clean(l['title']))
         if m and l['title_source'] != 'file name': units[l['series']][m.group(1).replace('القاء', 'اللقاء')] += 1
     for l in lessons:
-        if l['title_source'] != 'file name' or l['series'] not in BOOK_SERIES or not l.get('file_name'):
+        cap = (l.get('caption') or '').strip()
+        name = l.get('file_name') if l['title_source'] == 'file name' else \
+            cap if '_' in cap and not re.search(r'\s', cap) else ''       # a caption that is a file name (voice note, 2026-12-04)
+        if l['series'] not in BOOK_SERIES or not name:
             continue
-        c = clean(re.sub(r'\.[A-Za-z0-9]{2,4}$', '', l['file_name'])).replace('#', ' ').translate(AR_DIGITS)
+        c = clean(re.sub(r'\.[A-Za-z0-9]{2,4}$', '', name)).replace('#', ' ').translate(AR_DIGITS)
         c = re.sub(r'\s+', ' ', c)
         m = NAME_NO.match(c)
         if not m or PART.search(m.group('book')):
