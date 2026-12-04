@@ -154,6 +154,23 @@ let snap;
   ok(ln && ln.series === "sullam" && ln.kind === "audio" && ln.tg === "", "build: new lesson appended"); }
 { const p = checkSnapshot({ v: 1, media: { "https://t.me/h_haddadi7/9": { url: "https://evil.example/a.m4a" } }, lessons: [{ id: "p-0123456789", title: "x", series: "nope", src: "https://media.h-haddadi.com/audio/0123456789abcdef.m4a" }, { id: "../x", title: "y", series: "khutab", src: "javascript:1" }] });
   const { lib, media } = mergePortal(LIB, {}, p); ok(!Object.keys(media).length && lib.lessons.length === LIB.lessons.length, "build: foreign hosts, bad ids and unknown series ignored"); }
+// a lesson added in the portal, then posted on Telegram (2026-12-04): listed once, the portal page stays, it takes the post's link
+{ const K = { updated: "", series: [{ id: "khutab", title: "خطب", sec: "khutab" }, { id: "sullam", title: "سلم", sec: "aqeedah" }], lessons: [
+    { id: "h_haddadi7-1440", title: "خطبة الجمعة: الدفاع عن بلاد الحرمين", series: "khutab", tg: "https://t.me/h_haddadi7/1440", hd: "1448-6-24", date: "2026-12-05", duration: 1080 },
+    { id: "h_haddadi7-1441", title: "درس", series: "sullam", tg: "https://t.me/h_haddadi7/1441", date: "2026-12-04", duration: 3000 },
+    { id: "h_haddadi7-1400", title: "خطبة أخرى", series: "khutab", tg: "https://t.me/h_haddadi7/1400", hd: "1448-6-17", date: "2026-11-27", duration: 1100 }] };
+  const src = "https://media.h-haddadi.com/audio/0123456789abcdef.m4a";
+  const snapK = { v: 1, media: {}, lessons: [{ id: "p-0a0a0a0a0a", title: "خطبة الجمعة: الدفاع عن بلاد الحرمين", series: "khutab", src, hd: "1448-6-24", date: "2026-12-04", duration: 1095 }] };
+  let { lib } = mergePortal(K, {}, checkSnapshot(snapK));
+  ok(!lib.lessons.some(l => l.id === "h_haddadi7-1440") && lib.lessons.find(l => l.id === "p-0a0a0a0a0a").tg === "https://t.me/h_haddadi7/1440" && lib.lessons.length === 3,
+     "build: the Telegram copy of a portal lesson is left out, the portal lesson takes its link");
+  ok(lib.lessons.some(l => l.id === "h_haddadi7-1441") && lib.lessons.some(l => l.id === "h_haddadi7-1400"), "build: other series and other days untouched");
+  ({ lib } = mergePortal({ ...K, lessons: K.lessons.map(l => l.id === "h_haddadi7-1440" ? { ...l, hd: "", date: "2026-12-05" } : l) }, {}, checkSnapshot(snapK)));
+  ok(!lib.lessons.some(l => l.id === "h_haddadi7-1440"), "build: no Hijri date on the post: posted the next day still matches");
+  ({ lib } = mergePortal({ ...K, lessons: K.lessons.map(l => l.id === "h_haddadi7-1440" ? { ...l, duration: 2400 } : l) }, {}, checkSnapshot(snapK)));
+  ok(lib.lessons.some(l => l.id === "h_haddadi7-1440"), "build: a different length is another recording, kept");
+  ({ lib } = mergePortal({ ...K, lessons: [...K.lessons, { ...K.lessons[0], id: "h_haddadi7-1442", tg: "https://t.me/h_haddadi7/1442" }] }, {}, checkSnapshot(snapK)));
+  ok(lib.lessons.some(l => l.id === "h_haddadi7-1440") && lib.lessons.some(l => l.id === "h_haddadi7-1442"), "build: two matching posts (two parts) are both kept"); }
 { let threw = false; try { checkSnapshot({ hello: 1 }); } catch { threw = true; } ok(threw, "build: a malformed snapshot stops the build"); }
 { const f = async () => new Response('{"none":true}', { status: 404 }); ok(await loadPortal({ WORKERS_CI: "1" }, f) === null, "build: 404 = nothing published"); }
 { let threw = false, urls = []; try { await loadPortal({ WORKERS_CI: "1", PORTAL_RETRY_MS: 0 }, async u => { urls.push(u); throw new Error("offline"); }); } catch { threw = true; }
