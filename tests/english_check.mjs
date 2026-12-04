@@ -62,7 +62,7 @@ for (const x of tr) {
   }
 }
 ok(read("en/index.html").includes('class="sfeat'), "English home features the sermons");
-ok(read("en/index.html").includes("<h3>Signs of Winter") && !/\[object /.test(read("en/index.html") + read("en/sermons/index.html")), "sermon cards show their titles as headings");
+ok(read("en/index.html").includes(`<h3>${tr[0].title.replace(/&/g, "&amp;")}`) && !/\[object /.test(read("en/index.html") + read("en/sermons/index.html")), "sermon cards show their titles as headings");
 ok(read("en/sermons/responsibility-of-raising-children/index.html").includes(`class="s-pair"`) && read("en/sermons/responsibility-of-raising-children/index.html").includes(`href="/en/sermons/mercy-and-raising-children/"`) && read("en/sermons/mercy-and-raising-children/index.html").includes(`href="/en/sermons/responsibility-of-raising-children/"`), "a khutba and the lesson after it link each other");
 ok(tr.findIndex(x => x.slug === "mercy-and-raising-children") + 1 === tr.findIndex(x => x.slug === "responsibility-of-raising-children"), "the lesson is listed right after its khutba");
 ok(!read("index.html").includes("/en/sermons/"), "Arabic home does not advertise the translations");
