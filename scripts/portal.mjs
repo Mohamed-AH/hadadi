@@ -45,12 +45,28 @@ export async function loadPortal(env = process.env, fetcher = globalThis.fetch) 
   throw new Error("portal snapshot unavailable, stopping the build so the site keeps its portal content: " + errors.join("; "));
 }
 
-/* -> { media, lib }: portal audio over media.json (the portal wins for the same post), new lessons appended to their series */
+/* The Telegram post of a lesson first added in the portal (2026-12-04: the 4 Dec khutba went up in the portal, and the channel posts
+   the same recording later): same series, same day (the same Hijri date, else posted that day or the next) and, when both lengths
+   are known, the same length within 10% or 2 minutes. Only a single such post counts (two would be the parts of one sitting). */
+const DAY = 864e5;
+export function samePortalLesson(p, lessons) {
+  const hits = lessons.filter(l => l.series === p.series && !/^p-/.test(l.id) && (
+    p.hd && l.hd ? p.hd === l.hd : p.date && l.date && (d => d >= 0 && d <= DAY)(Date.parse(l.date) - Date.parse(p.date))) &&
+    (!p.duration || !l.duration || Math.abs(p.duration - l.duration) <= Math.max(120, 0.1 * Math.max(p.duration, l.duration))));
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/* -> { media, lib }: portal audio over media.json (the portal wins for the same post), new lessons appended to their series.
+   When the channel later posts a lesson that was added in the portal, the portal lesson stays (its page is already live and shared)
+   and takes the post's Telegram link; the Telegram copy is left out, so the lesson is never listed twice. */
 export function mergePortal(lib, media, portal) {
   if (!portal) return { lib, media };
   const series = new Set((lib.series || []).map(s => s.id)), ids = new Set((lib.lessons || []).map(l => l.id));
   const add = portal.lessons.filter(l => series.has(l.series) && !ids.has(l.id));
   const dropped = portal.lessons.length - add.length;
-  console.log(`portal: publish #${portal.id} (${portal.at}): ${Object.keys(portal.media).length} audio, ${add.length} added lessons` + (dropped ? `, ${dropped} skipped (unknown series)` : ""));
-  return { media: { ...(media || {}), ...portal.media }, lib: { ...lib, lessons: [...(lib.lessons || []), ...add] } };
+  const twins = new Set();
+  const added = add.map(p => { const t = samePortalLesson(p, lib.lessons || []); if (!t || twins.has(t.id)) return p; twins.add(t.id); return { ...p, tg: t.tg || "" }; });
+  console.log(`portal: publish #${portal.id} (${portal.at}): ${Object.keys(portal.media).length} audio, ${add.length} added lessons` + (dropped ? `, ${dropped} skipped (unknown series)` : "") +
+    (twins.size ? `, ${twins.size} Telegram copies left out (${[...twins].join(", ")})` : ""));
+  return { media: { ...(media || {}), ...portal.media }, lib: { ...lib, lessons: [...(lib.lessons || []).filter(l => !twins.has(l.id)), ...added] } };
 }
