@@ -170,7 +170,17 @@ let snap;
   ({ lib } = mergePortal({ ...K, lessons: K.lessons.map(l => l.id === "h_haddadi7-1440" ? { ...l, duration: 2400 } : l) }, {}, checkSnapshot(snapK)));
   ok(lib.lessons.some(l => l.id === "h_haddadi7-1440"), "build: a different length is another recording, kept");
   ({ lib } = mergePortal({ ...K, lessons: [...K.lessons, { ...K.lessons[0], id: "h_haddadi7-1442", tg: "https://t.me/h_haddadi7/1442" }] }, {}, checkSnapshot(snapK)));
-  ok(lib.lessons.some(l => l.id === "h_haddadi7-1440") && lib.lessons.some(l => l.id === "h_haddadi7-1442"), "build: two matching posts (two parts) are both kept"); }
+  ok(lib.lessons.some(l => l.id === "h_haddadi7-1440") && lib.lessons.some(l => l.id === "h_haddadi7-1442"), "build: two matching posts (two parts) are both kept");
+  // 2026-12-07: the Friday khutba posted on Monday as a bare file (no Hijri date): matched by its length within the week
+  const late = { ...K.lessons[0], hd: "", date: "2026-12-07", duration: 1092 };
+  ({ lib } = mergePortal({ ...K, lessons: K.lessons.map(l => l.id === "h_haddadi7-1440" ? late : l) }, {}, checkSnapshot(snapK)));
+  ok(!lib.lessons.some(l => l.id === "h_haddadi7-1440") && lib.lessons.find(l => l.id === "p-0a0a0a0a0a").tg === "https://t.me/h_haddadi7/1440", "build: posted 3 days later with the same length, left out");
+  ({ lib } = mergePortal({ ...K, lessons: K.lessons.map(l => l.id === "h_haddadi7-1440" ? { ...late, duration: 1300 } : l) }, {}, checkSnapshot(snapK)));
+  ok(lib.lessons.some(l => l.id === "h_haddadi7-1440"), "build: days later with another length, kept");
+  ({ lib } = mergePortal({ ...K, lessons: K.lessons.map(l => l.id === "h_haddadi7-1440" ? { ...late, duration: 0 } : l) }, {}, checkSnapshot(snapK)));
+  ok(lib.lessons.some(l => l.id === "h_haddadi7-1440"), "build: days later with no length, kept");
+  ({ lib } = mergePortal({ ...K, lessons: K.lessons.map(l => l.id === "h_haddadi7-1440" ? { ...late, date: "2026-12-12" } : l) }, {}, checkSnapshot(snapK)));
+  ok(lib.lessons.some(l => l.id === "h_haddadi7-1440"), "build: more than a week later, kept"); }
 { let threw = false; try { checkSnapshot({ hello: 1 }); } catch { threw = true; } ok(threw, "build: a malformed snapshot stops the build"); }
 { const f = async () => new Response('{"none":true}', { status: 404 }); ok(await loadPortal({ WORKERS_CI: "1" }, f) === null, "build: 404 = nothing published"); }
 { let threw = false, urls = []; try { await loadPortal({ WORKERS_CI: "1", PORTAL_RETRY_MS: 0 }, async u => { urls.push(u); throw new Error("offline"); }); } catch { threw = true; }
