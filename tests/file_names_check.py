@@ -47,4 +47,8 @@ check(v["title"] == "شرح الوابل الصيب لابن القيم — ال
 # «#» in a file name no longer hides the book from the series patterns («شرح_كتاب_#الكبائر_4»)
 blob = clean("شرح_كتاب_#الكبائر_4_فضيلة_الشيخ.m4a").replace("#", "")
 check(next(sid for sid, _, _, rx in SERIES_RE if rx.search(blob)) == "kabair", "hashtag in a file name")
+# a describing post with «[ عنوان الدرس 👇 ]» then the book line: the book, not «عنوان الدرس» (2026-12-10, الوابل 1 Rajab)
+from telegram_lessons import desc_title
+cap = "💥جديد💥\n\n🎙️تم التسجيل- بحمدالله تعالى 🔊\n\n[ عنوان الدرس 👇 ]\n\n📚- شرح كتاب [ الوابل الصيب ]- للإمام \" ابن القيم \" - رحمه اللّه تعالى..\n\n📋 اليوم - [ الخميس ] \" رجب \" [١٤٤٨/٧/١]"
+check("عنوان" not in desc_title(cap), "«عنوان الدرس» is not a title: " + desc_title(cap))
 print(f"file_names: {ok} checks pass")

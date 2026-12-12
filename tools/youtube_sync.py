@@ -66,7 +66,7 @@ def hijri_of(title):
     m = re.search(r"\b(\d{1,2})/(\d{1,2})/(14\d\d)", t)
     if m: return f"{m.group(3)}-{int(m.group(2))}-{int(m.group(1))}"
     names = "|".join(re.escape(x) for x in MONTHS) + r"|جمادى الأخرة|جمادي الآخرة|جمادى الثانية|ربيع الثاني"
-    m = re.search(r"(\d{1,2})\s+(" + names + r")\s+(14\d\d)", t)
+    m = re.search(r"(\d{1,2})\s+(" + names + r")\s*(14\d\d)", t)
     if m and month_no(m.group(2)): return f"{m.group(3)}-{month_no(m.group(2))}-{int(m.group(1))}"
     return ""
 

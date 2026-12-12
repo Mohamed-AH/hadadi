@@ -214,8 +214,10 @@ def desc_title(t):
     lines = [clean(x).strip(' -:.*#©⇦[](){}【】') for x in (t or '').split('\n')]
     for i, l in enumerate(lines):                       # "عنوان المحاضرة 🔽" then the title on the next line
         if re.search(r'عنوان|بعنوان', l):
-            rest = re.sub(r'.*(?:عنوان المحاضرة|عنوان الخطبة|بعنوان)\s*:?', '', l).strip()
+            rest = re.sub(r'.*(?:عنوان\s*(?:المحاضرة|الخطبة|الدرس|الكلمة)|بعنوان)\s*:?', '', l).strip(' :👇🔽⬇️')
             nxt = rest or next((n for n in lines[i + 1:] if len(n) >= 4), '')
+            if nxt and book and book in nxt and re.match(r'^(?:شرح|التعليق)', nxt):
+                return book                             # «عنوان الدرس 👇» then «شرح كتاب [ الوابل الصيب ] …»: just the book (+ date added later)
             if nxt:
                 return (book + ': ' + nxt if book and book not in nxt else nxt)[:160]
     if book:                                            # a lesson in a book: the book name (+ date added later)
