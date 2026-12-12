@@ -47,12 +47,20 @@ export async function loadPortal(env = process.env, fetcher = globalThis.fetch) 
 
 /* The Telegram post of a lesson first added in the portal (2026-12-04: the 4 Dec khutba went up in the portal, and the channel posts
    the same recording later): same series, same day (the same Hijri date, else posted that day or the next) and, when both lengths
-   are known, the same length within 10% or 2 minutes. Only a single such post counts (two would be the parts of one sitting). */
+   are known, the same length within 10% or 2 minutes. A post with no Hijri date of its own may also come later in the week
+   (2026-12-07: the team posted the Friday khutba on Monday as a bare file, «خطبة_الدفاع_عن_بلاد_الحرمين_….m4a»): up to 7 days
+   after the portal lesson's day, but then both lengths must be known and agree within 5% or 1 minute.
+   Only a single such post counts (two would be the parts of one sitting). */
 const DAY = 864e5;
 export function samePortalLesson(p, lessons) {
-  const hits = lessons.filter(l => l.series === p.series && !/^p-/.test(l.id) && (
-    p.hd && l.hd ? p.hd === l.hd : p.date && l.date && (d => d >= 0 && d <= DAY)(Date.parse(l.date) - Date.parse(p.date))) &&
-    (!p.duration || !l.duration || Math.abs(p.duration - l.duration) <= Math.max(120, 0.1 * Math.max(p.duration, l.duration))));
+  const near = (a, b, pct, s) => Math.abs(a - b) <= Math.max(s, pct * Math.max(a, b));
+  const hits = lessons.filter(l => {
+    if (l.series !== p.series || /^p-/.test(l.id)) return false;
+    if (p.hd && l.hd) return p.hd === l.hd && (!p.duration || !l.duration || near(p.duration, l.duration, 0.1, 120));
+    const d = p.date && l.date ? Date.parse(l.date) - Date.parse(p.date) : NaN;
+    if (d >= 0 && d <= DAY) return !p.duration || !l.duration || near(p.duration, l.duration, 0.1, 120);
+    return d > DAY && d <= 7 * DAY && p.duration > 0 && l.duration > 0 && near(p.duration, l.duration, 0.05, 60);
+  });
   return hits.length === 1 ? hits[0] : null;
 }
 
