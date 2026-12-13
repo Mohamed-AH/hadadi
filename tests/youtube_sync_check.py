@@ -71,5 +71,19 @@ a4, h4 = Y.own_channel(d4, set(), [L4], {}, probe=lambda v: {"livestrm001": 2400
 check("approve: live stream probed", ([(v["id"], v["series"], v["duration"]) for v in d4["videos"]], [h["id"] for h in h4], d4["hold"]),
       ([("livestrm001", "v-lectures", 2400)], ["livestrm002"], ["livestrm002"]))
 check("sort key", sorted([{"hd": "1448-3-1"}, {"posted": ""}, {"posted": "2024-06-11"}], key=Y.vkey), [{"hd": "1448-3-1"}, {"posted": "2024-06-11"}, {"posted": ""}])
+# the recordings channel respects "skip" too: al-Wabil 2 was replaced by the Sheikh's own upload and re-added on 13 Dec, which broke
+# import_youtube.mjs («a skipped video is also listed»)
+import io, json as J, tempfile, contextlib
+with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+    J.dump({"entries": [{"id": "ypH7oI-4VLk", "title": "شرح الوابل الصيب 2 | فضيلة الشيخ حسن بن علي حدادي | الخميس 13 ربيع الآخر 1448هـ", "duration": 4627}]}, f, ensure_ascii=False)
+out = io.StringIO()
+with contextlib.redirect_stdout(out): Y.main(["--listing", f.name, "--dry-run"])
+check("recordings channel: skipped video not re-added", J.loads(out.getvalue().strip().splitlines()[-1])["added"], [])
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import sync as SY
+NODE = "file:///x/tools/import_youtube.mjs:28\n  throw new Error(...)\n\nError: a skipped video is also listed: ypH7oI-4VLk\n    at file:///x:28:29\n\nNode.js v22.23.5\n"
+check("report: the error line, not the Node footer", SY.why(NODE), "Error: a skipped video is also listed: ypH7oI-4VLk")
+check("report: Python traceback", SY.why("Traceback (most recent call last):\n  File x\nRuntimeError: boom\n"), "RuntimeError: boom")
+check("report: plain last line", SY.why("something odd\n"), "something odd")
 print(f"{ok} passed, {fail} failed")
 sys.exit(1 if fail else 0)

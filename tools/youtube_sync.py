@@ -222,12 +222,13 @@ def main(argv=None):
     a = ap.parse_args(argv)
     data = json.loads(DATA.read_text(encoding="utf-8"))
     have = {v["id"] for v in data["videos"]}
+    skip = set(data.get("skip") or [])   # also on the recordings channel: a video replaced by the Sheikh's own upload (2026-12-13)
     titles = {s["id"]: s["title"] for s in data["series"]}
     j = json.loads(Path(a.listing).read_text(encoding="utf-8")) if a.listing else listing()
     added, held = [], []
     for e in entries(j):
         vid, title, dur = e.get("id", ""), e.get("title") or "", e.get("duration")
-        if not YT.match(vid) or vid in have: continue
+        if not YT.match(vid) or vid in have or vid in skip: continue
         c = classify(title, titles)
         if not c: continue
         if not (isinstance(dur, (int, float)) and dur > 0): held.append({"id": vid, "title": title, "why": "no duration yet (live or upcoming)"}); continue
