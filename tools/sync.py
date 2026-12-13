@@ -28,11 +28,19 @@ FILES = ["data/sync_state.json", "data/channels", "site/data/library.json", "sit
 ENV = {**os.environ, "TELEGRAM_EXPORTS": str(ROOT / "data" / "channels"), "PYTHONUNBUFFERED": "1"}
 
 
+def why(stderr, code=1):
+    """The line of a failed step's stderr that says what went wrong: the last «…Error: …» / «…Exception: …» line (Python's traceback
+    ends with it; Node prints it above the stack and a «Node.js v22…» footer, which is all the 13 Dec report showed), else the last line."""
+    lines = [l.strip() for l in (stderr or "").splitlines() if l.strip() and not re.match(r"Node\.js v\d", l.strip())]
+    errs = [l for l in lines if re.match(r"(?:[\w.]*(?:Error|Exception)|error)\b.*:", l)]
+    return ((errs or lines) or [f"exit {code}"])[-1][:300]
+
+
 def run(cmd, check=True, timeout=None):
     print("$ " + " ".join(cmd), flush=True)
     p = subprocess.run(cmd, cwd=ROOT, env=ENV, capture_output=True, text=True, timeout=timeout)
     if p.stderr: sys.stderr.write(p.stderr[-6000:])
-    if check and p.returncode != 0: raise RuntimeError(f"{Path(cmd[1]).name if len(cmd) > 1 else cmd[0]} failed: " + (p.stderr.strip().splitlines() or ["exit " + str(p.returncode)])[-1][:300])
+    if check and p.returncode != 0: raise RuntimeError(f"{Path(cmd[1]).name if len(cmd) > 1 else cmd[0]} failed: " + why(p.stderr, p.returncode))
     return p
 
 
@@ -132,7 +140,7 @@ def main(argv=None):
         rep["audio"] = [titles.get(u, u) for u in media if u not in old_media]
         if p.returncode != 0:
             fails = [ln.strip() for ln in p.stdout.splitlines() if ln.startswith("   https://t.me/")]
-            rep["errors"] += [f"Audio not hosted yet (retried next run): {x}" for x in fails] or ["Audio: " + (p.stderr.strip().splitlines() or ["failed"])[-1][:300]]
+            rep["errors"] += [f"Audio not hosted yet (retried next run): {x}" for x in fails] or ["Audio: " + why(p.stderr)]
 
     # 4. videos
     if not a.no_videos:
