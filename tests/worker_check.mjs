@@ -22,17 +22,28 @@ t("dispatch a workflow on main", calls[0][0].endsWith("/actions/workflows/telegr
   && calls[0][1].headers.authorization === "Bearer t" && calls[0][1].headers["user-agent"]);
 let threw = false; try { await dispatch("y.yml", { GH_TOKEN: "t" }, async () => new Response("bad", { status: 401 })); } catch { threw = true; }
 t("error on 401", threw);
-const henv = ok => ({ ASSETS: { fetch: async () => new Response("x", { status: ok ? 200 : 500 }) },
-  MEDIA: { list: async () => ({ objects: [{ key: "audio/2137b5d426dbcd69.m4a" }] }) } });
+const lib = JSON.stringify({ series: [], lessons: [{ id: "a" }, { id: "b" }, { id: "c" }] });
+const db = ok => ({ prepare: q => ({ first: async () => { if (ok === "throw") throw new Error("D1 down"); return q === "SELECT 1 AS ok" && ok ? { ok: 1 } : null; } }) });
+const henv = (ok, d1 = true) => ({ ASSETS: { fetch: async req => new Response(req.url.endsWith("/data/library.json") ? lib : "x", { status: ok ? 200 : 500 }) },
+  MEDIA: { list: async () => ({ objects: [{ key: "audio/2137b5d426dbcd69.m4a" }] }) }, DB: db(d1) });
 let hits = [];
 r = await health(henv(true), async (u, o) => (hits.push([u, o.method]), new Response(null, { status: 200 })));
 let hj = await r.json();
-t("health 200 when all answer", r.status === 200 && hj.ok && hj.audio_public === "ok" && hj.timer === "no GH_TOKEN"
+t("health 200 when all answer", r.status === 200 && hj.ok && hj.audio_public === "ok" && hj.d1 === "ok" && hj.lessons === 3 && hj.timer === "no GH_TOKEN"
   && hits[0][0] === "https://media.h-haddadi.com/audio/2137b5d426dbcd69.m4a" && hits[0][1] === "HEAD" && r.headers.get("cache-control") === "no-store");
 r = await health(henv(true), async () => new Response(null, { status: 404 })); hj = await r.json();
 t("health 503 when public audio fails", r.status === 503 && hj.audio_public === "fail" && hj.site === "ok");
 r = await health({ ...henv(false), MEDIA: { list: async () => { throw new Error("x"); } } }, async () => new Response(null)); hj = await r.json();
 t("health 503 when site/bucket fail", r.status === 503 && hj.site === "fail" && hj.audio_bucket === "fail" && hj.audio_public === "fail");
+t("health: no lessons when the data fetch fails", hj.data === "fail" && !("lessons" in hj));
+r = await health(henv(true, false), async () => new Response(null)); hj = await r.json();
+t("health 503 when D1 answers wrong", r.status === 503 && !hj.ok && hj.d1 === "fail" && hj.site === "ok" && hj.lessons === 3);
+r = await health(henv(true, "throw"), async () => new Response(null)); hj = await r.json();
+t("health 503 when D1 throws", r.status === 503 && hj.d1 === "fail");
+r = await health({ ...henv(true), DB: undefined }, async () => new Response(null)); hj = await r.json();
+t("health 503 without a DB binding", r.status === 503 && hj.d1 === "fail");
+r = await health({ ...henv(true), ASSETS: { fetch: async () => new Response("not json") } }, async () => new Response(null)); hj = await r.json();
+t("health: no lessons when library.json doesn't parse", hj.data === "ok" && !("lessons" in hj) && r.status === 200);
 r = await w.fetch(new Request("https://x/health"), henv(true)); t("/health routed", r.headers.get("content-type") === "application/json");
 t("/health runs in the Worker", (await import("node:fs")).readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").includes('"/health"'));
 const fs = await import("node:fs"), wr = fs.readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
