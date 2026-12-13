@@ -29,22 +29,27 @@ export async function dispatch(workflow, env, fetcher = fetch) {
   return r.status;
 }
 
-/* /health for an uptime monitor: 200 when the home page, the lesson data and the audio (R2 bucket, and one file through the public
-   media domain) all answer, else 503. The body says which part failed; nothing secret in it. */
+/* /health for an uptime monitor: 200 when the home page, the lesson data, the audio (R2 bucket, and one file through the public
+   media domain) and the D1 database (binding DB, the admin portal's) all answer, else 503. "lessons" = the count in library.json
+   (left out when it can't be read). The body says which part failed; nothing secret in it. */
 export const MEDIA_HOST = "https://media.h-haddadi.com";   // the R2 bucket hadadi-media's public domain
 export async function health(env, fetcher = fetch) {
   const t = () => AbortSignal.timeout(8000);
   const check = async f => { try { return await f() ? "ok" : "fail"; } catch (e) { return "fail"; } };
+  let lib = null;   // /data/library.json, fetched once: its status is the data check, its lessons the count
   const r = {
     site: await check(async () => (await env.ASSETS.fetch(new Request("https://hadadi.emah84.workers.dev/"))).ok),
-    data: await check(async () => (await env.ASSETS.fetch(new Request("https://hadadi.emah84.workers.dev/data/library.json"))).ok),
+    data: await check(async () => (lib = await env.ASSETS.fetch(new Request("https://hadadi.emah84.workers.dev/data/library.json"))).ok),
   };
+  let lessons;
+  if (r.data === "ok") try { const n = (await lib.json()).lessons?.length; if (Number.isInteger(n)) lessons = n; } catch (e) {}
   let key = "";
   r.audio_bucket = await check(async () => (key = (await env.MEDIA.list({ prefix: "audio/", limit: 1 })).objects[0]?.key || ""));
   r.audio_public = key ? await check(async () => (await fetcher(`${MEDIA_HOST}/${key}`, { method: "HEAD", signal: t() })).ok) : "fail";
+  r.d1 = await check(async () => (await env.DB.prepare("SELECT 1 AS ok").first())?.ok === 1);   // the admin portal's database
   r.timer = env.GH_TOKEN ? "ok" : "no GH_TOKEN";   // informational: the bot and YouTube sync still have GitHub's own schedules
-  const ok = ["site", "data", "audio_bucket", "audio_public"].every(k => r[k] === "ok");
-  return new Response(JSON.stringify({ ok, ...r, time: new Date().toISOString() }), { status: ok ? 200 : 503,
+  const ok = ["site", "data", "audio_bucket", "audio_public", "d1"].every(k => r[k] === "ok");
+  return new Response(JSON.stringify({ ok, ...r, ...(lessons === undefined ? {} : { lessons }), time: new Date().toISOString() }), { status: ok ? 200 : 503,
     headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 }
 
