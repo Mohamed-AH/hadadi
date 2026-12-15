@@ -194,9 +194,25 @@ def svg_tile(v, fg, bg, sw, size=512, radius=0.18):
             f'<rect x="{F(x0)}" y="{F(y0)}" width="{S}" height="{S}" rx="{F(S*radius)}" fill="{bg}"/>'
             f'<g fill="none" stroke="{fg}" stroke-width="{sw}" stroke-miterlimit="8">{g}</g></svg>')
 
+def svg_app_icon(v, fg, sw, radius=0.0, S=520):
+    """Home-screen icon (PWA / iOS): a lit teak square with the mark smaller than in svg_tile, so it breathes on a
+    phone's home screen and stays inside the maskable safe zone (a circle of 40% of the side: the mark's corners
+    reach ~203 units from its centre, S=520 gives 208). Full-bleed (radius 0) for iOS and maskable icons, since the
+    phone cuts its own shape; rounded for the "any" icons that desktops show as they are."""
+    g = "".join(f'<path d="{p}"/>' for p in mark_paths(v))
+    x0, y0 = -S / 2, 157 - S / 2
+    r = f' rx="{F(S*radius)}"' if radius else ""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{F(x0)} {F(y0)} {S} {S}">'
+            f'<defs><radialGradient id="lit" cx="0.5" cy="0.3" r="0.8">'
+            f'<stop offset="0" stop-color="{TEAK_LIT}"/><stop offset="0.55" stop-color="{TEAK}"/><stop offset="1" stop-color="{TEAK_DEEP}"/></radialGradient></defs>'
+            f'<rect x="{F(x0)}" y="{F(y0)}" width="{S}" height="{S}"{r} fill="url(#lit)"/>'
+            f'<g fill="none" stroke="{fg}" stroke-width="{F(sw)}" stroke-miterlimit="8">{g}</g></svg>')
+
 GOLD, BRASS, TEAK, STONE = "#a8823a", "#e0b48a", "#3a2a1e", "#f3ece1"
+TEAK_LIT, TEAK_DEEP = "#4d3827", "#2b1d12"   # the band's teak, lit from above like the hero's beams
 CHOSEN, SMALL = "B", "C"           # the team's choice: B for the logo, C (compact) for icons under ~40 px
 SW = {"A": 4, "B": 5.5, "C": 7}
+APP_SW = 17   # the home-screen icon's stroke: ~6 px on a 180 px iOS icon, like the tab icon's weight
 
 def site_mark():
     """The header/footer mark for core.js: option B in currentColor, stroke weighted for 38–48 px."""
@@ -211,12 +227,15 @@ def brand_files(out):
         "logo-gold.svg": svg_lockup(CHOSEN, GOLD, sw, ink=TEAK),
         "logo-gold-site.svg": svg_lockup(CHOSEN, GOLD, sw, top="الموقع الرسمي لفضيلة", ink=TEAK),
         "logo-dark-bg.svg": svg_lockup(CHOSEN, BRASS, sw, ink=STONE),
+        "logo-site-dark-bg.svg": svg_lockup(CHOSEN, BRASS, sw, top="الموقع الرسمي لفضيلة", ink=STONE),   # iOS launch screens
         "logo-all-gold.svg": svg_lockup(CHOSEN, GOLD, sw),
         "mark-gold.svg": svg_mark(CHOSEN, GOLD, sw),
         "mark-brass.svg": svg_mark(CHOSEN, BRASS, sw),
         "mark-teak.svg": svg_mark(CHOSEN, TEAK, sw),
         "icon.svg": svg_tile(SMALL, BRASS, TEAK, SW[SMALL] * 2.0),
         "icon-square.svg": svg_tile(SMALL, BRASS, TEAK, SW[SMALL] * 2.0, radius=0),   # for platforms that round the corners themselves
+        "app-icon.svg": svg_app_icon(SMALL, BRASS, APP_SW),               # phone home screens: iOS, Android (maskable)
+        "app-icon-rounded.svg": svg_app_icon(SMALL, BRASS, APP_SW, radius=0.2237),   # desktop installs (shown as is)
     }
     for n, svg in files.items():
         open(os.path.join(out, n), "w").write(svg)

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { init, setAnnouncements, applyMedia, mergeLibraries, state, SITE, byId, seriesById, SECTIONS, secById, isFlat, href, SCHEDULE, hasContact, setLang, otherLang, lessonDay } from "../site/js/core.js";
 import { loadSermons } from "./sermons.mjs";
 import { loadPortal, mergePortal } from "./portal.mjs";
+import { manifest, pwaHead } from "./pwa.mjs";
 import { resolve, notFoundPage, chromeTop, chromeBottom, footer, headHtml, hasDocs } from "../site/js/views.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -45,8 +46,10 @@ const en = () => state.lang === "en";
 const PRELOAD = { ar: ["markazi-text-arabic-400-normal", "el-messiri-arabic-700-normal"], en: ["markazi-text-latin-400-normal", "el-messiri-latin-700-normal"] };
 const render = p => fill(shell, { LANG: en() ? "en" : "ar", DIR: en() ? "ltr" : "rtl", SKIP: en() ? "Skip to the content" : "تخطَّ إلى المحتوى",
   PRELOAD: PRELOAD[en() ? "en" : "ar"].map(f => `<link rel="preload" href="/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join("\n"),
-  HEAD: headHtml(p), TOP: chromeTop(p.nav, p.path), MAIN: p.html, FOOT: footer(), BOTTOM: chromeBottom(p.nav), ROUTE: p.path });
+  HEAD: headHtml(p), PWA: pwaHead(en() ? "en" : "ar"), TOP: chromeTop(p.nav, p.path), MAIN: p.html, FOOT: footer(), BOTTOM: chromeBottom(p.nav), ROUTE: p.path });
 const write = (rel, html) => { const f = path.join(OUT, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, html); };
+write("manifest.webmanifest", JSON.stringify(manifest("ar"), null, 1));   // home-screen install (scripts/pwa.mjs)
+write("en/manifest.webmanifest", JSON.stringify(manifest("en"), null, 1));
 write("data/library.json", JSON.stringify({ ...applyMedia(LIB, MEDIA), translations: state.sermons }));   // the one library file browsers load: all sources merged, mirrored links applied
 { /* CSP: allow audio only from the hosts our own copies live on (MEDIA_BASE of tools/fetch_audio.py) */
   const hosts = [...new Set(Object.values(MEDIA || {}).map(m => { try { const u = new URL(m.url); return u.protocol === "https:" ? u.origin : ""; } catch { return ""; } }).filter(Boolean))].sort();
