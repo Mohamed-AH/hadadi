@@ -449,7 +449,11 @@ addEventListener("keydown", e => {
 
 const root = document.documentElement, themeBtn = $("#theme");
 const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
-const paintTheme = () => { themeBtn.innerHTML = ic(isDark() ? "sun" : "moon", 20); themeBtn.setAttribute("aria-label", isDark() ? tr("التبديل إلى الوضع النهاري", "Switch to light mode") : tr("التبديل إلى الوضع الليلي", "Switch to dark mode")); };
+/* the browser / status bar colour follows the chosen theme too, not only the system one (pwaHead gives one meta per scheme) */
+const bars = [...document.querySelectorAll('meta[name="theme-color"]')].map(m => ({ m, c: m.content, dark: /dark/.test(m.media) }));
+const paintBar = () => { const pick = root.dataset.theme && bars.find(b => b.dark === (root.dataset.theme === "dark")); for (const b of bars) b.m.content = pick ? pick.c : b.c; };
+const paintTheme = () => { paintBar();
+  themeBtn.innerHTML = ic(isDark() ? "sun" : "moon", 20); themeBtn.setAttribute("aria-label", isDark() ? tr("التبديل إلى الوضع النهاري", "Switch to light mode") : tr("التبديل إلى الوضع الليلي", "Switch to dark mode")); };
 themeBtn.addEventListener("click", () => { root.dataset.theme = isDark() ? "light" : "dark"; try { localStorage.setItem("theme", root.dataset.theme); } catch {} paintTheme(); });
 paintTheme();
 
