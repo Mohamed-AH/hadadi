@@ -48,8 +48,10 @@ const render = p => fill(shell, { LANG: en() ? "en" : "ar", DIR: en() ? "ltr" : 
   HEAD: headHtml(p), TOP: chromeTop(p.nav, p.path), MAIN: p.html, FOOT: footer(), BOTTOM: chromeBottom(p.nav), ROUTE: p.path });
 const write = (rel, html) => { const f = path.join(OUT, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, html); };
 write("data/library.json", JSON.stringify({ ...applyMedia(LIB, MEDIA), translations: state.sermons }));   // the one library file browsers load: all sources merged, mirrored links applied
-{ /* CSP: allow audio only from the hosts our own copies live on (MEDIA_BASE of tools/fetch_audio.py) */
-  const hosts = [...new Set(Object.values(MEDIA || {}).map(m => { try { const u = new URL(m.url); return u.protocol === "https:" ? u.origin : ""; } catch { return ""; } }).filter(Boolean))].sort();
+{ /* CSP: allow audio only from the hosts our own copies live on (MEDIA_BASE of tools/fetch_audio.py),
+     plus the 24-hour channel card (/rebroadcast/mini.js): his own audio host and darsjeddah.com */
+  const LIVE_HOSTS = ["https://media.h-haddadi.com", "https://darsjeddah.com"];
+  const hosts = [...new Set([...LIVE_HOSTS, ...Object.values(MEDIA || {}).map(m => { try { const u = new URL(m.url); return u.protocol === "https:" ? u.origin : ""; } catch { return ""; } }).filter(Boolean)])].sort();
   const hf = path.join(OUT, "_headers");
   fs.writeFileSync(hf, fs.readFileSync(hf, "utf8").replace(/media-src [^;]*/, ["media-src 'self'", ...hosts].join(" ")));
 }

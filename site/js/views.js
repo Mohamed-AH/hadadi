@@ -112,7 +112,9 @@ function home() {
       ${searchBox(tr("ابحث عن درس أو كتاب أو باب…", "Search the lessons (in Arabic)…"), "", "q", true)}
       <ul class="stats"><li><b>${fmtNum(aud.length)}</b>${tr("مادة صوتية", "audio recordings")}</li><li><b>${fmtNum(audSeries.length)}</b>${tr("سلسلة علمية", "series")}</li>${hours_ ? `<li><b>${fmtNum(hours_)}</b>${tr("ساعة وأكثر", "hours and more")}</li>` : ""}${DB.books.length ? `<li><b>${fmtNum(DB.books.length)}</b>${tr("كتابًا", "books")}</li>` : ""}</ul></div>
     ${feat}`, "hero");
+  /* #dj-live: the 24-hour channel card («بث متواصل ٢٤ ساعة»), filled by /rebroadcast/mini.js (shell.html), right under the latest lesson */
   const html = `
+    <div id="dj-live"></div>
     ${en && state.sermons.length ? sermonsFeature() : ""}
     <nav class="chips" aria-label="${tr("أقسام المكتبة", "Library sections")}">${vis.map((s, i) => chip(s, sectionCount(s.id), i)).join("")}</nav>
     ${SCHEDULE.items.length ? `${head2(tr("جدول الدروس الأسبوعي", "Weekly lessons"), more(href.schedule(), tr("الجدول كاملًا", "Full schedule")))}${scheduleTable()}` : ""}
