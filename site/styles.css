@@ -880,3 +880,4 @@ body{display:flex;flex-direction:column}body>#app{flex:1 0 auto;width:100%}   /*
 .scard-k{display:block}
 .scard-k .ic{vertical-align:-2px;margin-inline-end:6px}
 .scard-k time{white-space:nowrap}
+.count-note{margin:0;padding:.6rem 1rem;text-align:center;background:var(--brass);color:#2b1d12;font-family:var(--ui)}

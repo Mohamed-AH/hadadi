@@ -68,7 +68,7 @@ export default {
     if (url.pathname === "/" || url.pathname.startsWith("/admin")) return env.ASSETS.fetch(req);   // the public site: / is only here for the redirect above
     if (url.pathname === "/health") return health(env);
     if (url.pathname === "/api/contact") return contact(req, env);   // the «تواصل معنا» form (worker/contact.js)
-    if (url.pathname === "/api/event") return event(req, env);       // anonymous listening counters (worker/stats.js)
+    if (url.pathname === "/api/event") return event(req, env);       // anonymous counters (worker/stats.js)
     if (url.pathname === "/api/published") return published(env);   // the portal's last Publish, read by the Cloudflare build (scripts/portal.mjs)
     if (url.pathname === "/api/sync-report") return syncReport(req, env);   // the sync job's report, emailed to the team (worker/sync_report.js)
     if (url.pathname === "/bot") return webhook(req, env, { dispatch });   // the announcements bot (Telegram webhook, worker/bot.js)
