@@ -2,6 +2,7 @@
 import { esc, layout, num, stamp, hijriOf } from "./html.mjs";
 import { ROLE_AR, can, manageable } from "./roles.mjs";
 import { pending } from "./publish.mjs";
+import { sinceDay } from "./stats.mjs";
 
 const all = (db, sql, ...a) => db.prepare(sql).bind(...a).all().then(r => r.results);
 const one = (db, sql, ...a) => db.prepare(sql).bind(...a).first();
@@ -27,13 +28,13 @@ export async function dashboard(env, user) {
   const hosted = lib.lessons.filter(l => l.src).length;
   const msgs = can(user.role, "messages.view") ? await one(db, "SELECT SUM(status='new') n, COUNT(*) c FROM messages") : null;
   const recent = can(user.role, "audit.view") ? await all(db, "SELECT at, actor, action, entity, entity_id FROM audit_log ORDER BY id DESC LIMIT 8") : [];
-  const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const since = sinceDay(30);   // as on /admin/stats
   const plays = await one(db, "SELECT COALESCE(SUM(n),0) n FROM stats_daily WHERE event='play' AND day >= ?", since).catch(() => null);
   const waiting = can(user.role, "content.publish") ? await pending(db).catch(() => null) : null;
   const cards = [
     msgs && [msgs.n || 0, "رسالة جديدة", "/messages?status=new"],
     waiting && waiting.count && [waiting.count, "تغيير ينتظر النشر", "/publish"],
-    plays && [plays.n, "استماع في آخر ٣٠ يومًا", "/series"],
+    plays && [plays.n, "استماع في آخر ٣٠ يومًا", can(user.role, "analytics.view") ? "/stats" : "/series"],
     [lib.lessons.length, "درس منشور", "/series"], [hosted, "درس بصوت على الموقع", "/series"], [lib.series.length, "سلسلة", "/series"],
   ].filter(Boolean).map(([n, l, h]) => `<a class="card" href="/admin${h}"><b>${num(n)}</b><span>${l}</span></a>`).join("");
   return layout({ title: "الرئيسية", user, path: "/", body: `<div class="cards">${cards}</div>${recent.length ? `<h2>آخر العمليات</h2>${auditTable(recent)}` : ""}
