@@ -1,6 +1,7 @@
 /* Browser app. Pages arrive pre-rendered (scripts/build.mjs); this script wires them up and handles client-side navigation. */
 import { init, setAnnouncements, todayRiyadh, state, byId, seriesById, secById, ic, safeYt, safeUrl, cleanQuery, oneOf, hashToPath, href, dur, fullTitle, esc, NAME, NAME_EN, PAGE, SECTIONS, count as countAr, itemKind, asVideo, setLang, tr, otherLang, fmtNum } from "./core.js";
 import { resolve, searchResults, seriesInfo, seriesList, listenOrder, moreBtn, SERIES_PAGE, ogTitle, coverColor, speedLabel, SPEEDS, CONTACT_MSG } from "./views.js";
+import { startCounting, countOnce, played, flush } from "./count.js";
 
 const $ = s => document.querySelector(s);
 const app = $("#app"), live = $("#sr-live");
@@ -35,7 +36,7 @@ function route(initial) {
   setDrawer(false);
   const u = new URL(location.href);
   if (langOf(u.pathname) !== LANG) { location.reload(); return; }   // history back/forward across languages: the other edition's own page
-  if (/^\/en\/sermons\/[^/]+\/$/.test(u.pathname)) { if (!initial) location.reload(); else markNav("sermons"); return; }   // a translation's text is only in its pre-rendered page
+  if (/^\/en\/sermons\/[^/]+\/$/.test(u.pathname)) { if (!initial) location.reload(); else { markNav("sermons"); countPage({ path: u.pathname }); } return; }   // a translation's text is only in its pre-rendered page
   const p = resolve(u.pathname, u.searchParams);
   const hydrated = initial && app.dataset.route === p.path && p.status === 200;
   if (!hydrated) { app.innerHTML = p.html; app.dataset.route = p.path; applyMeta(p); }
@@ -43,6 +44,7 @@ function route(initial) {
   document.querySelectorAll("a[data-alt]").forEach(a => { a.href = otherLang(/404\.html$/.test(p.path) ? (LANG === "en" ? "/en/" : "/") : p.path); });   // the language switch follows the page
   schedView();
   wire(p, !initial);
+  countPage(p);
   if (!initial) {
     const h1 = app.querySelector("h1");
     if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus({ preventScroll: true }); }
@@ -52,18 +54,17 @@ function route(initial) {
   }
 }
 addEventListener("popstate", () => route(false));
-/* Anonymous counters (worker/stats.js): a «play» after 30 s of real listening, once per lesson per page visit, and a download click.
-   No identifier of any kind is sent: only the lesson id and the event. */
-function track(id, e) {
-  try {
-    const body = JSON.stringify({ id, e });
-    if (navigator.sendBeacon && navigator.sendBeacon("/api/event", new Blob([body], { type: "application/json" }))) return;
-    fetch("/api/event", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
-  } catch {}
+/* Anonymous counters (count.js): the page that opened, a «play» after 30 s of real listening, the end of a lesson, downloads. */
+function countPage(p) {
+  const path = p.path.replace(/^\/en(?=\/)/, "");
+  if (p.status === 404) countOnce("nf", location.pathname);
+  else if (p.wire && p.wire.t === "lesson") countOnce("open", p.wire.id);
+  else countOnce("page", path);
 }
 document.addEventListener("click", e => {
   const d = e.target.closest("a[download]"), lp = document.getElementById("lp");
-  if (d && lp && lp.dataset.id) track(lp.dataset.id, "download");
+  if (d && lp && lp.dataset.id) countOnce("download", lp.dataset.id);
+  const pdf = d && /^\/pdf\/([a-z0-9-]+)\.pdf$/.exec(d.pathname); if (pdf) countOnce("pdf", pdf[1]);
 }, true);
 document.addEventListener("click", e => {
   const a = e.target.closest("a[href]");
@@ -195,10 +196,15 @@ function wireSeries(id) {
 function wireSearch() {
   const params = new URL(location.href).searchParams;
   const st = { q: cleanQuery(params.get("q")), sec: oneOf(params.get("sec"), SECIDS), sort: oneOf(params.get("sort"), ["new", "old"], "new"), shown: PAGE };
-  const out = $("#out"), count = $("#count"), q = $("#q");
+  const out = $("#out"), total = $("#count"), q = $("#q");
+  /* counted when the typing stops for 2.5 s, or when a result is opened: whole words, not every letter */
+  let sawT = 0, saw = null;
+  const searched = () => { clearTimeout(sawT); if (saw) { countOnce("search", saw.q); if (saw.none) countOnce("nores", saw.q); saw = null; } };
+  out.addEventListener("click", searched);
   const paint = () => {
     const r = searchResults(st);
-    count.textContent = r.count ? countAr(r.count, "result") : "";
+    clearTimeout(sawT); saw = st.q.length > 1 ? { q: st.q, none: !r.count && !st.sec } : null; if (saw) sawT = setTimeout(searched, 2500);
+    total.textContent = r.count ? countAr(r.count, "result") : "";
     out.innerHTML = r.html + (r.more ? `<button type="button" class="more" id="more">${tr("عرض المزيد", "Show more")}</button>` : "");
     const m = $("#more"); if (m) m.onclick = () => { st.shown += PAGE; paint(); m.blur(); };
     const sp = new URLSearchParams(); if (st.q) sp.set("q", st.q); if (st.sec) sp.set("sec", st.sec); if (st.sort !== "new") sp.set("sort", st.sort);
@@ -217,6 +223,7 @@ function wireLesson(w, byNavigation) {
   const lite = $(".player.lite");   // YouTube is only loaded when the visitor presses play (faster, more private)
   if (lite) lite.querySelector(".lite-play").addEventListener("click", () => {
     const id = safeYt(lite.dataset.yt); if (!id) return;
+    countOnce("video", w.id);
     const f = document.createElement("iframe");
     f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`; f.title = $(".w-title")?.textContent || "";
     f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
@@ -262,7 +269,7 @@ function markDone(l) {
 function remember(force) {
   if (!P.l || (!force && aud.paused)) return;
   const pos = store.get("pos", {}), t = Math.floor(aud.currentTime || 0), d = fin(aud.duration) || P.l.duration || 0;
-  if (d && t > d - 20) { delete pos[P.l.id]; markDone(P.l); } else if (t > 5) pos[P.l.id] = t;
+  if (d && t > d - 20) { delete pos[P.l.id]; markDone(P.l); if (counted.has(P.l.id)) countOnce("finish", P.l.id); } else if (t > 5) pos[P.l.id] = t;
   const keys = Object.keys(pos); if (keys.length > 300) keys.slice(0, keys.length - 300).forEach(k => delete pos[k]);
   store.set("pos", pos); store.set("last", P.l.id);
 }
@@ -343,15 +350,15 @@ function listened() {   // seconds really played (seeking does not count), per l
   const t = aud.currentTime || 0;
   if (heard.id !== P.l.id) { heard.id = P.l.id; heard.s = 0; heard.at = t; return; }
   const d = t - heard.at; heard.at = t;
-  if (d > 0 && d < 3) heard.s += d;
-  if (heard.s >= 30 && !counted.has(P.l.id)) { counted.add(P.l.id); track(P.l.id, "play"); }
+  if (d > 0 && d < 3) { heard.s += d; played(P.l.id, d); }
+  if (heard.s >= 30 && !counted.has(P.l.id)) { counted.add(P.l.id); countOnce("play", P.l.id); }
 }
 aud.addEventListener("timeupdate", () => { paint(); listened(); if (Date.now() - lastSave > 5000) { lastSave = Date.now(); remember(); } });
 ["play", "pause", "loadedmetadata", "ratechange"].forEach(ev => aud.addEventListener(ev, paint));
-aud.addEventListener("pause", () => remember(true));
+aud.addEventListener("pause", () => { remember(true); if (document.hidden) flush(); });
 aud.addEventListener("ended", () => {
   const done = P.l; if (!done) return;
-  remember(true); markDone(done);
+  remember(true); markDone(done); if (counted.has(done.id)) countOnce("finish", done.id);
   const n = nextInQueue();
   if (!n) return paint();
   jump(n, true);   // the visitor is on the finished lesson's page: follow along
@@ -361,6 +368,7 @@ aud.addEventListener("error", () => {   // our copy failed: try the original; a 
   const t = aud.currentTime;
   if (aud.dataset.alt && aud.src !== aud.dataset.alt) { aud.src = aud.dataset.alt; aud.load(); aud.currentTime = t; aud.play().catch(() => {}); return; }
   if (!P.retried) { P.retried = true; setTimeout(() => { aud.load(); aud.currentTime = t; aud.play().catch(() => {}); }, 1500); return; }
+  if (navigator.onLine !== false) countOnce("fail", P.l.id);
   $("#d-sub").textContent = tr("تعذّر تشغيل هذا التسجيل الآن", "This recording can't be played right now");
   const lp = $("#lp"); if (lp && lp.dataset.id === P.l.id && !$(".ap-err")) lp.insertAdjacentHTML("beforeend", `<p class="ap-err" role="alert">${tr("تعذّر تشغيل هذا التسجيل الآن. حاول مرة أخرى لاحقًا.", "This recording can't be played right now. Please try again later.")}</p>`);
 });
@@ -462,6 +470,8 @@ Promise.all([getJSON("/catalogue.json"), getJSON("/data/library.json"), hasBio ?
   setAnnouncements(ann);
   const legacy = () => { if (location.hash.startsWith("#/")) { history.replaceState(null, "", hashToPath(location.hash)); return true; } return false; };   // old shared links (#/watch/ID …)
   legacy();
+  startCounting(todayRiyadh(), LANG, isOff => { const m = document.createElement("p"); m.className = "count-note"; m.setAttribute("role", "status");
+    m.textContent = isOff ? tr("لن تُحسب زياراتك من هذا الجهاز في الإحصاءات.", "Visits from this device are no longer counted.") : tr("عادت زياراتك من هذا الجهاز إلى الإحصاءات.", "Visits from this device are counted again."); app.before(m); });
   addEventListener("hashchange", () => { if (legacy()) route(false); });
   restore();
   route(true);

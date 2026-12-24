@@ -88,6 +88,7 @@ input.wide{width:min(100%,38rem)}input.num{width:5rem}input.num.md{width:6.5rem}
 #prog{font-weight:700}input[type=file]{max-width:100%}.scroll{position:relative}form.inline button{padding:.15rem .6rem;font-size:.9rem}
 .card small{display:block;color:var(--mute);font-size:.8rem}.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.8rem}
 .chart{display:block;width:100%;min-width:640px;height:auto}.chart text{font-size:15px;fill:var(--mute);text-anchor:middle}.chart .v{fill:var(--ink)}.bar,.hbar rect{fill:var(--link)}.hit{fill:transparent}g:hover>.bar{fill:var(--clay)}.axis{stroke:var(--line)}
+bdi{white-space:nowrap}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:0 1.4rem}.two section{min-width:0}.stats tbody td{overflow-wrap:anywhere}.stats td:nth-child(n+2){white-space:nowrap}
 .hbar{display:block;width:100%;min-width:90px;height:12px;margin-top:.55rem}.stats td:last-child{width:26%}.stats .sub{font-size:.85rem;color:var(--mute)}details{margin:.6rem 0}summary{cursor:pointer;color:var(--link)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 `;
