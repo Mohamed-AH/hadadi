@@ -8,6 +8,7 @@ import { CSS, message, page } from "./html.mjs";
 import { audit, auditStmt } from "./audit.mjs";
 import * as P from "./pages.mjs";
 import * as C from "./content_pages.mjs";
+import { statsPage, statsCsv } from "./stats.mjs";
 import { JS } from "./client.mjs";
 import { handleUpload, attachAudio, addLesson, removeAudio, removeLesson, json } from "./upload.mjs";
 import { publish } from "./publish.mjs";
@@ -121,6 +122,8 @@ export async function admin(request, env) {
     else if ((m = /^\/series\/([\w-]{1,80})\/new$/.exec(path)) && can(user.role, "content.edit")) html = await C.newLessonPage(env, user, m[1]);
     else if ((m = /^\/lessons\/([\w-]{1,80})\/audio$/.exec(path)) && can(user.role, "content.edit")) html = await C.audioPage(env, user, m[1]);
     else if (path === "/publish" && can(user.role, "content.publish")) html = await C.publishPage(env, user, flash);
+    else if (path === "/stats" && can(user.role, "analytics.view")) html = await statsPage(env, user, url.searchParams);
+    else if (path === "/stats.csv" && can(user.role, "analytics.view")) return done(await statsCsv(env, url.searchParams));
     else if (path === "/users" && manageable(user.role).length) html = await P.usersPage(env.DB, user, flash);
     else if (path === "/audit" && can(user.role, "audit.view")) html = await P.auditPage(env.DB, user);
     if (!html) return done(message("غير موجود", "الصفحة المطلوبة غير موجودة أو لا تملك صلاحيتها.", 404));

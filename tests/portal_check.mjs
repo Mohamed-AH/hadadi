@@ -210,6 +210,9 @@ const ev = (body, h = { "sec-fetch-site": "same-origin" }) => worker.fetch(new R
 { const r = await worker.fetch(new Request("https://h-haddadi.com/api/event"), env); ok(r.status === 405, "GET /api/event -> 405"); }
 { const { t } = await get("/admin/series/khutab", "boss@x.org"); ok(t.includes("٢ / ١"), "series page shows plays / downloads"); }
 { const { t } = await get("/admin/", "boss@x.org"); ok(t.includes("استماع في آخر ٣٠ يومًا"), "dashboard counts plays"); }
+{ const { r, t } = await get("/admin/stats", "adm@x.org"); ok(r.status === 200 && t.includes("خطبة أولى") && t.includes("/admin/stats.csv"), "statistics page for an admin");
+  const c = await get("/admin/stats.csv?range=all", "boss@x.org"); ok(c.r.headers.get("content-type").startsWith("text/csv") && c.t.includes('"خطبة أولى","خطب الجمعة والعيدين",2,1'), "statistics as CSV");
+  const e = await get("/admin/stats", "ed@x.org"), f = await get("/admin/stats.csv", "ed@x.org"), h = await get("/admin/", "ed@x.org"); ok(e.r.status === 404 && f.r.status === 404 && !h.t.includes("/admin/stats"), "editors do not see the statistics"); }
 
 // roles
 { sql.exec("INSERT INTO users (email, role, active) VALUES ('gone@x.org','editor',0)");
