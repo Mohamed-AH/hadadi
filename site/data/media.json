@@ -1527,6 +1527,22 @@
   "duration": 1138,
   "src_size": 2905753
  },
+ "https://t.me/h_haddadi7/1506": {
+  "url": "https://media.h-haddadi.com/audio/a074be30b1be65ce.m4a",
+  "key": "audio/a074be30b1be65ce.m4a",
+  "sha256": "a074be30b1be65ce21cea2483d1b548a875768f6438fbb013c166ddafc5c99d4",
+  "size": 7042347,
+  "duration": 1132,
+  "src_size": 18464606
+ },
+ "https://t.me/h_haddadi7/1507": {
+  "url": "https://media.h-haddadi.com/audio/ed7d977231f2e7b5.m4a",
+  "key": "audio/ed7d977231f2e7b5.m4a",
+  "sha256": "ed7d977231f2e7b5b31ab1fae91f8c2e63d81b9ae2be59fbe41f1a01e018f5fd",
+  "size": 19684215,
+  "duration": 3166,
+  "src_size": 51646220
+ },
  "https://t.me/h_haddadi7/156": {
   "url": "https://media.h-haddadi.com/audio/38119f48785561e9.m4a",
   "key": "audio/38119f48785561e9.m4a",
