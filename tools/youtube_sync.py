@@ -36,8 +36,8 @@ FEED_2 = f"https://www.youtube.com/feeds/videos.xml?channel_id={CH2}"
 # («ربيع» is Sheikh Rabi'; not the months ربيع الأول / ربيع الآخر, which dated titles carry)
 OTHERS = re.compile(r"عثيمين|الفوزان|برجس|الهاجري|آل الشيخ|ابن باز|بن باز|الألباني|العباد|الراجحي|الركابي|السحيمي|البخاري|اللحيدان|ربيع(?!\s*(?:ال)?(?:أول|اول|آخر|اخر|ثاني))|الجابري")
 # the Sheikh's name and the channel's extras, cut from a title (kept in the title only when nothing else is left)
-NAME_TAIL = re.compile(r"(?:مختارات من خطب ودروس|كلمات)?\s*(?:الشيخ|الشبخ)?\s*(?:حسن\s+)?(?:بن\s+)?(?:علي\s+)?(?:بن حسن\s+)?(?:ال)?حد+ادي(?:\s*(?:ابو|أبو) عمار)?|(?:ابو|أبو) عمار(?:\s+الحدادي)?")
-SHEIKH = re.compile(r"حدادي|حدّادي")
+NAME_TAIL = re.compile(r"(?:مختارات من خطب ودروس|كلمات)?\s*(?:الشيخ|الشبخ)?\s*(?:حسن\s+)?(?:بن\s+)?(?:علي\s+)?(?:بن حسن\s+)?(?:ال)?حد+ا[دذ]ي(?:\s*(?:ابو|أبو) عمار)?|(?:ابو|أبو) عمار(?:\s+الحدادي)?")
+SHEIKH = re.compile(r"حد+ا[دذ]ي|حدّادي")   # «حداذي»: a typo in the channel's title (26 Dec 2026)
 YT = re.compile(r"^[\w-]{11}$")
 MONTHS = ["محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"]
 AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
@@ -173,6 +173,7 @@ BOOK_SERIES = {sid for _, sid in BOOKS}
 def own_channel(data, have, listings, dates, probe=probe_duration):
     added, held = [], []
     skip, hold, approve = set(data.get("skip") or []), set(data.get("hold") or []), data.get("approve") or {}
+    titles = {s["id"]: s["title"] for s in data.get("series") or []}
     for j in listings:
         for e in entries(j):
             vid, title, dur = e.get("id", ""), " ".join((e.get("title") or "").split()), e.get("duration")
@@ -193,13 +194,24 @@ def own_channel(data, have, listings, dates, probe=probe_duration):
             if not (isinstance(dur, (int, float)) and dur > 0): held.append({"id": vid, "title": title, "why": "no duration yet (live or upcoming)"}); continue
             # a numbered lesson of a book this file has a series for («شرح الداء والدواء 5 | … | الجمعة 21 ربيع الآخر 1448هـ»):
             # the same recording as the recordings channel's, so it is skipped when that lesson is there, else it joins the book's series
-            b = classify(title, {}) if SHEIKH.search(title) and not OTHERS.search(title) else None
+            b = classify(title, titles) if SHEIKH.search(title) and not OTHERS.search(title) else None
             if b and b.get("n") and b["series"] in BOOK_SERIES:
                 if any(v["series"] == b["series"] and v.get("n") == b["n"] for v in data["videos"]): continue
                 hd = hijri_of(title)
                 if not hd: held.append({"id": vid, "title": title, "why": "no Hijri date in the title"}); continue
                 data["videos"].append({"id": vid, "series": b["series"], "n": b["n"], "hd": hd, "duration": int(dur)}); have.add(vid)
                 added.append({"id": vid, "series": b["series"], "title": f"{b['series']} {b['n']}"})
+                continue
+            # any other title in the recordings channel's form, with his name and a Hijri date («محاضرة: … | فضيلة الشيخ … | الخميس
+            # 23/6/1448هـ», «خطبة الجمعة 2 رجب 1448هـ | …»): its own title and date, like that channel's (26 Dec 2026: these were
+            # added as «… | فضيلة | الخميس …» in «محاضرات»); the same day already in that series is the same recording, so skipped
+            hd = hijri_of(title) if b else ""
+            if b and hd and not b.get("new_series"):
+                if any(v["series"] == b["series"] and v.get("hd") == hd for v in data["videos"]): continue
+                v = {"id": vid, "series": b["series"], **({"n": b["n"]} if b.get("n") else {}), **({"title": b["title"]} if b.get("title") else {}),
+                     "hd": hd, "duration": int(dur)}
+                data["videos"].append(v); have.add(vid)
+                added.append({"id": vid, "series": v["series"], "title": v.get("title") or f"{v['series']} {v.get('n', '')}".strip()})
                 continue
             c = classify2(title, dur)
             if not c: held.append({"id": vid, "title": title, "why": "the Sheikh's channel, but the title doesn't name him (add to data/youtube.json or to \"skip\")"}); continue

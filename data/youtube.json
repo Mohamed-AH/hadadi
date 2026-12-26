@@ -57,7 +57,9 @@
     "1xPvY-JOXVw",
     "Dl2Hy-iFCKU",
     "ypH7oI-4VLk",
-    "_PxhsneFk-g"
+    "_PxhsneFk-g",
+    "-tlGViJBjoQ",
+    "qcs5lGZSuB8"
   ],
   "hold": [
     "iO6Lzka2HXE",
@@ -145,8 +147,8 @@
     {"id": "P8HQ5u0yW_c", "series": "v-khutab", "title": "خطبة الجمعة ٢٦ جمادى الأولى", "hd": "1448-5-26", "duration": 1369},
     {"id": "jy5nYY99cv0", "series": "v-khutab", "title": "خطبة الجمعة ٣ جمادى الآخرة", "hd": "1448-6-3", "duration": 948},
     {"id": "-c3kHMcs0WM", "series": "v-khutab", "title": "خطبة الجمعة ١٠ جمادى الآخرة", "hd": "1448-6-10", "duration": 889},
-    {"id": "48rQfiyxSCU", "series": "v-khutab", "title": "خطبة الجمعة 2 رجب 1448هـ | فضيلة", "posted": "2026-12-26", "duration": 1547},
-    {"id": "DRJkBtc9h40", "series": "v-khutab", "title": "خطبة الجمعة 24 جمادى الأولى 1448هـ | فضيلة", "posted": "2026-12-26", "duration": 1083},
+    {"id": "48rQfiyxSCU", "series": "v-khutab", "title": "خطبة الجمعة ٢ رجب", "hd": "1448-7-2", "duration": 1547},
+    {"id": "DRJkBtc9h40", "series": "v-khutab", "title": "خطبة الجمعة ٢٤ جمادى الأولى", "hd": "1448-5-24", "duration": 1083},
     {"id": "H3y30bipNvo", "series": "v-khutab", "title": "خطبة الجمعة: الفرق بين العدل والمساواة في الإسلام", "posted": "", "duration": 1323},
     {"id": "MgOTyjIvfxo", "series": "v-lectures", "title": "ندوة بعنوان: الانتماء واللحمة الوطنية", "hd": "1448-1-21", "duration": 3637},
     {"id": "7KEy6AqD8j0", "series": "v-lectures", "title": "ندوة بعنوان: أهمية البناء الفكري (مع الشيخ عبداللطيف حكمي)", "hd": "1448-1-22", "duration": 4084},
@@ -157,9 +159,7 @@
     {"id": "HjAuNgBpm3A", "series": "v-lectures", "title": "محاضرة بعنوان: الجذور العقدية لإجرام الحوثيين", "hd": "1448-5-24", "duration": 3918},
     {"id": "M9D-KfX8AQE", "series": "v-lectures", "title": "محاضرة بعنوان: المرابطون على ثغورنا وما ينبغي علينا", "hd": "1448-6-5", "duration": 1524},
     {"id": "N22eQM6fKGg", "series": "v-lectures", "title": "محاضرة: خطورة تعظيم القبور والأموات", "hd": "1448-6-10", "duration": 2510},
-    {"id": "-tlGViJBjoQ", "series": "v-lectures", "title": "شرح كتاب الكبائر | فضيلة | الأربعاء 18 جمادى الآخرة 1448هـ", "posted": "2026-12-16", "duration": 2540},
-    {"id": "qcs5lGZSuB8", "series": "v-lectures", "title": "شرح كتاب الكبائر | فضيلة | الأربعاء 10 جمادى الأولى 1448هـ", "posted": "2026-12-16", "duration": 3120},
-    {"id": "AHvJRyTNxsk", "series": "v-lectures", "title": "محاضرة: الغلول والفساد الإداري مظاهره وعواقبه | فضيلة | الأربعاء 29/6/1448هـ", "posted": "2026-12-26", "duration": 3281},
+    {"id": "AHvJRyTNxsk", "series": "v-lectures", "title": "محاضرة: الغلول والفساد الإداري مظاهره وعواقبه", "hd": "1448-6-29", "duration": 3281},
     {"id": "hSxk05hGRng", "series": "v-lectures", "title": "ما هو العلم وما حقيقته (المركز الإسلامي بملتون كينز، بريطانيا)", "posted": "", "duration": 4610},
     {"id": "ZE2IAccZBW0", "series": "v-lectures", "title": "أحكام شرعية وآداب مرعية في فصل الشتاء", "posted": "", "duration": 2548},
     {"id": "WT0nDclxC8U", "series": "v-lectures", "title": "فضل العلم والعلماء وواجبات المعلمين والمعلمات", "posted": "", "duration": 2503},
