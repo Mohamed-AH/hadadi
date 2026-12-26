@@ -71,6 +71,13 @@ a4, h4 = Y.own_channel(d4, set(), [L4], {}, probe=lambda v: {"livestrm001": 2400
 check("approve: live stream probed", ([(v["id"], v["series"], v["duration"]) for v in d4["videos"]], [h["id"] for h in h4], d4["hold"]),
       ([("livestrm001", "v-lectures", 2400)], ["livestrm002"], ["livestrm002"]))
 check("sort key", sorted([{"hd": "1448-3-1"}, {"posted": ""}, {"posted": "2024-06-11"}], key=Y.vkey), [{"hd": "1448-3-1"}, {"posted": "2024-06-11"}, {"posted": ""}])
+# 26 Dec 2026: «حداذي» (a typo in the title) still names him; a dated title gets its own title and Hijri date, not «… | فضيلة | …»
+d5 = {"series": [{"id": "v-khutab", "title": "خطب"}, {"id": "v-lectures", "title": "محاضرات"}], "videos": [{"id": "oldkhutba01", "series": "v-khutab", "title": "خطبة", "hd": "1448-5-24", "duration": 1080}]}
+L5 = {"entries": [{"id": "nZm8zMfIiPo", "title": "محاضرة: عناية الإسلام بالأشخاص ذوي الإعاقة | فضيلة الشيخ حسن بن علي حداذي | الخميس 23/6/1448هـ", "duration": 3300},
+                  {"id": "khutbaday01", "title": "خطبة الجمعة 24 جمادى الأولى 1448هـ | فضيلة الشيخ حسن بن علي حدادي", "duration": 1083}]}
+a5, h5 = Y.own_channel(d5, {"oldkhutba01"}, [L5], {})
+check("own: typo in the name, dated lecture", (h5, d5["videos"][1:]),
+      ([], [{"id": "nZm8zMfIiPo", "series": "v-lectures", "title": "محاضرة: عناية الإسلام بالأشخاص ذوي الإعاقة", "hd": "1448-6-23", "duration": 3300}]))
 # the recordings channel respects "skip" too: al-Wabil 2 was replaced by the Sheikh's own upload and re-added on 13 Dec, which broke
 # import_youtube.mjs («a skipped video is also listed»)
 import io, json as J, tempfile, contextlib
