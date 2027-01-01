@@ -34,6 +34,8 @@ def tidy(t):
     t = re.sub(r'\s*[!؟?]*[؟?][!؟?]*', '؟', t)
     t = re.sub(r'\s*!+', '!', t)
     t = re.sub(r'\s*(?:فضيلة\s+)?(?:للشيخ|الشيخ)\s+حسن(?:\s+بن)?\s+علي.*$|\s+الشيخ\s+حسن\s+حدادي$', '', t)
+    t = re.sub(r'^(خطبة الجمعة)\s*[،,\-–]\s*(?=\S)', r'\1: ', t)          # «خطبة الجمعة، <topic>،» (a reply title, 2027-01-01)
+    t = re.sub(r'\s*[،,]+\s*$', '', t)
     t = re.sub(r'\d', lambda m: '٠١٢٣٤٥٦٧٨٩'[int(m.group())], t)
     return re.sub(r'\s{2,}', ' ', t).strip()
 

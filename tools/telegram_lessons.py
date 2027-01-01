@@ -442,6 +442,51 @@ def named_by_file(lessons, vids):
             l['flags'].append(('same lesson as ' if l['hijri'] else 'same number as (check) ') + same['id'])
 
 
+REPLY_WINDOW = 3 * 86400        # a title typed as a reply to its audio, hours later (2027-01-01: post 1519 names 1517)
+
+
+def channel_messages(ch):
+    """A channel's messages, with a text reply to an audio posted without a caption taken as that audio's caption
+    (the team posts the Friday khutba first and types its title later as a reply). The reply itself is then dropped,
+    so it is not read as the description of another recording."""
+    msgs = json.load(open(f'{ROOT}/{ch}/result.json'))['messages']
+    by = {x['id']: x for x in msgs}
+    used = set()
+    for x in msgs:
+        a = by.get(x.get('reply_to_message_id'))
+        t = text_of(x).strip()
+        if a is None or not t or x.get('file') or not is_audio(a) or text_of(a).strip() or a['id'] in used \
+                or not 0 <= int(x['date_unixtime']) - int(a['date_unixtime']) <= REPLY_WINDOW or not hadadi_title(t):
+            continue
+        a['text'], a['_reply'] = x['text'], x['id']
+        used.add(a['id']); x['_used'] = True
+    return [x for x in msgs if not x.get('_used')]
+
+
+KHUTBA_VIDEO_TOL = (60, 0.06)   # an audio is a recording of a khutba video of the same day when their lengths agree this closely
+
+
+def khutba_by_video(lessons, vids):
+    """A Friday talk filed as a lecture (or an untitled one) whose length matches a khutba video of that day is the khutba
+    (2027-01-01: h_haddadi7-1485 «الاسباب الجالبة للغنى والرزق», 1085 s, and «خطبة الجمعة ٩ رجب» O1B35Jm5Fl0, 1059 s)."""
+    ks = [v for v in vids if v.get('series') == 'v-khutab' and v.get('date') and v.get('duration')]
+    for l in lessons:
+        if l['series'] not in ('misc', 'lectures', '') or not friday(l['date']) or not l.get('duration_min'):
+            continue
+        if any(f.startswith(('forwarded', 'mentions')) for f in l['flags']):
+            continue
+        sec = l['duration_min'] * 60
+        v = next((v for v in ks if v['date'] == l['date'] and abs(v['duration'] - sec) <= max(KHUTBA_VIDEO_TOL[0], KHUTBA_VIDEO_TOL[1] * v['duration'])), None)
+        if not v:
+            continue
+        l['series'], l['series_title'], l['section'] = 'khutab', 'خطب الجمعة والعيدين', 'khutab'
+        t = l['title']
+        l['title'] = v['title'] if not t else t if re.match(r'\s*خطب', t) else 'خطبة الجمعة: ' + t
+        l['hijri'] = l['hijri'] or v.get('hd', '')
+        l['flags'] = [f for f in l['flags'] if f not in ('no title', 'no series')]
+        l['khutba_video'] = v['id']
+
+
 def link_post(x, ch):
     """A text post whose answer/recording is a link to an audio file elsewhere: a lesson whose own post is the description."""
     t = text_of(x)
@@ -454,8 +499,9 @@ def link_post(x, ch):
 def main():
     posts = []
     channels = [ch for ch in CHANNELS if os.path.exists(f'{ROOT}/{ch}/result.json')]
+    msgs_of = {ch: channel_messages(ch) for ch in channels}
     for ch in channels:
-        msgs = json.load(open(f'{ROOT}/{ch}/result.json'))['messages']
+        msgs = msgs_of[ch]
         prev_text = None
         for x in msgs:
             if x.get('type') != 'message':
@@ -481,7 +527,7 @@ def main():
         # an audio with no description before it may be described by the post right after it
     by_id = {(p['_ch'], p['id']): p for p in posts}
     for ch in channels:
-        msgs = json.load(open(f'{ROOT}/{ch}/result.json'))['messages']
+        msgs = msgs_of[ch]
         last_audio = None
         for x in msgs:
             if x.get('type') != 'message':
@@ -633,7 +679,9 @@ def main():
                           else l['title']) + ' — ' + part
         elif l['title'] and part and l['series'] in BOOK_SERIES and re.fullmatch(r'(?:شرح\s*)?' + PART.pattern + r'\s*(?:\d{1,3})?\s*(?:و?ال[أا]خير)?\s*(?:\d{1,3})?\s*(?:و?ال[أا]خير)?', clean(l['title']).translate(AR_DIGITS)):
             l['title'] = l['series_title'] + ' — ' + part      # «شرح الحديث 30» alone -> «التعليق على بهجة قلوب الأبرار — الحديث ٣٠»
-    named_by_file(lessons, videos())
+    vids = videos()
+    named_by_file(lessons, vids)
+    khutba_by_video(lessons, vids)
     groups = collections.defaultdict(list)
     for l in lessons:
         if any(f.startswith('same ') for f in l['flags']):
