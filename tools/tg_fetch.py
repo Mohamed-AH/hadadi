@@ -97,8 +97,11 @@ def to_export(msg, fwd_name=None):
     if msg.fwd_from:
         x["forwarded_from"] = fwd_name or msg.fwd_from.from_name or "unknown"
     x["text"] = export_text(msg.message, msg.entities)
+    r = getattr(msg, "reply_to", None)         # a title typed later as a reply to an untitled audio (2027-01-01)
+    if r is not None and getattr(r, "reply_to_msg_id", None): x["reply_to_message_id"] = r.reply_to_msg_id
     return {k: x[k] for k in ("id", "type", "date", "date_unixtime", "text", "file", "file_name", "file_size", "media_type",
-                              "mime_type", "duration_seconds", "forwarded_from", "photo", "title", "performer") if k in x}
+                              "mime_type", "duration_seconds", "forwarded_from", "photo", "title", "performer",
+                              "reply_to_message_id") if k in x}
 
 
 def load(folder):
