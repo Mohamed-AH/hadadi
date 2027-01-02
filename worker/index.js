@@ -53,6 +53,21 @@ export async function health(env, fetcher = fetch) {
     headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 }
 
+/* /videos/<file>: a static asset with byte ranges (static assets always answer 200 with the whole file; Safari on iPhone plays a
+   video only from a server that answers 206, and no browser can seek without it). One range; anything else gets the whole file. */
+export async function video(req, env) {
+  const res = await env.ASSETS.fetch(req);
+  if (res.status !== 200 || (req.method !== "GET" && req.method !== "HEAD")) return res;
+  const h = new Headers(res.headers); h.set("accept-ranges", "bytes");
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") || ""), ifr = req.headers.get("if-range");
+  if (req.method === "HEAD" || !m || !(m[1] || m[2]) || (ifr && ifr !== h.get("etag"))) return new Response(res.body, { status: 200, headers: h });
+  const buf = await res.arrayBuffer(), size = buf.byteLength;
+  const from = m[1] ? +m[1] : Math.max(0, size - +m[2]), to = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+  if (from >= size || from > to) { h.delete("content-length"); h.set("content-range", `bytes */${size}`); return new Response(null, { status: 416, headers: h }); }
+  h.set("content-range", `bytes ${from}-${to}/${size}`); h.set("content-length", String(to - from + 1));
+  return new Response(new Uint8Array(buf, from, to - from + 1), { status: 206, headers: h });
+}
+
 export default {
   async scheduled(event, env) {
     const wf = JOBS[event.cron];
@@ -72,6 +87,7 @@ export default {
     if (url.pathname === "/api/published") return published(env);   // the portal's last Publish, read by the Cloudflare build (scripts/portal.mjs)
     if (url.pathname === "/api/sync-report") return syncReport(req, env);   // the sync job's report, emailed to the team (worker/sync_report.js)
     if (url.pathname === "/bot") return webhook(req, env, { dispatch });   // the announcements bot (Telegram webhook, worker/bot.js)
+    if (url.pathname.startsWith("/videos/")) return video(req, env);   // the videos hosted here (data/youtube.json "file")
     if (!m) return env.ASSETS.fetch(req);
     if (req.method !== "GET" && req.method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
     const obj = await env.MEDIA.get(`audio/${m[1]}.m4a`);

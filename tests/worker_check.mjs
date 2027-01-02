@@ -9,6 +9,16 @@ t("200 + body", r.status === 200 && (await r.text()) === "AUDIO");
 
 t("attachment utf-8", /^attachment; filename="lesson.m4a"; filename\*=UTF-8''%D8/.test(r.headers.get("content-disposition")));
 t("no slash/quote/bidi", decodeURIComponent(r.headers.get("content-disposition").split("''")[1]) === "تفسير ابن كثير البقرة x.m4a");
+// /videos/*: byte ranges over a static asset that always answers 200 (Safari needs 206)
+const venv = { ASSETS: { fetch: async q => new URL(q.url).pathname === "/videos/a.mp4" ? new Response("0123456789", { headers: { etag: '"e"', "content-type": "video/mp4", "content-length": "10" } }) : new Response("no", { status: 404 }) } };
+const vid = async (range, h = {}, p = "a") => { const q = await w.fetch(new Request(`https://x/videos/${p}.mp4`, { headers: { ...(range ? { range } : {}), ...h } }), venv); return [q.status, await q.text(), q.headers.get("content-range"), q.headers.get("accept-ranges")].join("|"); };
+t("video: whole file", await vid("") === "200|0123456789||bytes");
+t("video: first bytes", await vid("bytes=0-1") === "206|01|bytes 0-1/10|bytes");
+t("video: open range", await vid("bytes=4-") === "206|456789|bytes 4-9/10|bytes");
+t("video: suffix + past the end", await vid("bytes=-3") === "206|789|bytes 7-9/10|bytes" && await vid("bytes=8-99") === "206|89|bytes 8-9/10|bytes");
+t("video: unsatisfiable 416", await vid("bytes=10-") === "416||bytes */10|bytes");
+t("video: changed file (If-Range) -> whole", await vid("bytes=0-1", { "if-range": '"old"' }) === "200|0123456789||bytes" && (await vid("bytes=0-1", { "if-range": '"e"' })).startsWith("206"));
+t("video: missing 404", (await vid("bytes=0-1", {}, "b")).startsWith("404"));
 r = await w.fetch(new Request("https://x/dl/0000000000000000"), env); t("missing 404", r.status === 404);
 r = await w.fetch(new Request("https://x/bot", { method: "POST", body: "{}" }), env); t("/bot without settings -> 503", r.status === 503);
 r = await w.fetch(new Request("https://x/bot", { method: "POST", body: "{}" }), { ...env, TELEGRAM_BOT_TOKEN: "t", GH_TOKEN: "g" }); t("/bot without Telegram's secret -> 403", r.status === 403);

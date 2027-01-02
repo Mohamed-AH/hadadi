@@ -6,6 +6,8 @@
   Cache-Control: public, max-age=300
 /ann/*
   Cache-Control: public, max-age=31536000, immutable
+/videos/*
+  Cache-Control: public, max-age=86400
 /og/*
   Cache-Control: public, max-age=86400
 /catalogue.json

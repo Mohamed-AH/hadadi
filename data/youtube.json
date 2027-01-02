@@ -70,6 +70,7 @@
   ],
   "approve": {},
   "videos": [
+    {"id": "nasiha-ikhtibarat", "file": "nasiha-ikhtibarat", "audio": "h_haddadi7-1514", "series": "v-fawaid", "title": "نصيحة لطلاب حلقات تحفيظ القرآن الكريم في الاختبارات", "caption": "نصيحة فضيلة الشيخ حسن بن علي حدادي حفظه الله لطلاب حلقات تحفيظ القرآن الكريم في الاختبارات", "posted": "2026-12-31", "duration": 270},
     {"id": "Da4yamkpPEk", "series": "v-daa-dawa", "n": 1, "hd": "1448-3-15", "duration": 3452},
     {"id": "ZLCQ_Oi5-Gg", "series": "v-daa-dawa", "n": 2, "hd": "1448-3-22", "duration": 3092},
     {"id": "z86Q_Hj0HV4", "series": "v-daa-dawa", "n": 3, "hd": "1448-3-29", "duration": 3340},
