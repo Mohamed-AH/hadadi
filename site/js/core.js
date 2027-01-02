@@ -195,6 +195,7 @@ export const cleanQuery = s => String(s ?? "").normalize("NFC")
 export const safeDecode = s => { try { return decodeURIComponent(s); } catch { return ""; } };   // malformed %-sequences must not crash routing
 export const oneOf = (v, allowed, dflt = "") => allowed.includes(v) ? v : dflt;                   // whitelist URL parameters
 export const safeUrl = u => { try { const x = new URL(String(u)); return x.protocol === "https:" ? x.href : "#"; } catch { return "#"; } };   // https only: no javascript:/data:
+export const safeFile = f => /^[a-z0-9-]{3,60}$/.test(String(f || "")) ? String(f) : "";   // a video hosted here: /videos/<file>-wide.mp4, -tall.mp4 (data/youtube.json)
 export const safeYt = id => /^[\w-]{11}$/.test(String(id)) ? String(id) : "";                       // YouTube ids are exactly 11 chars
 export const safeLang = l => /^[a-z]{2,3}$/.test(String(l)) ? String(l) : "";
 export const jsonLd = o => JSON.stringify(o).replace(/</g, "\\u003c");                              // safe inside <script type="application/ld+json">

@@ -1,5 +1,5 @@
 /* Browser app. Pages arrive pre-rendered (scripts/build.mjs); this script wires them up and handles client-side navigation. */
-import { init, setAnnouncements, todayRiyadh, state, byId, seriesById, secById, ic, safeYt, safeUrl, cleanQuery, oneOf, hashToPath, href, dur, fullTitle, esc, NAME, NAME_EN, PAGE, SECTIONS, count as countAr, itemKind, asVideo, setLang, tr, otherLang, fmtNum } from "./core.js";
+import { init, setAnnouncements, todayRiyadh, state, byId, seriesById, secById, ic, safeYt, safeFile, safeUrl, cleanQuery, oneOf, hashToPath, href, dur, fullTitle, esc, NAME, NAME_EN, PAGE, SECTIONS, count as countAr, itemKind, asVideo, setLang, tr, otherLang, fmtNum } from "./core.js";
 import { resolve, searchResults, seriesInfo, seriesList, listenOrder, moreBtn, SERIES_PAGE, ogTitle, coverColor, speedLabel, SPEEDS, CONTACT_MSG } from "./views.js";
 
 const $ = s => document.querySelector(s);
@@ -216,6 +216,15 @@ function wireLesson(w, byNavigation) {
 
   const lite = $(".player.lite");   // YouTube is only loaded when the visitor presses play (faster, more private)
   if (lite) lite.querySelector(".lite-play").addEventListener("click", () => {
+    const file = safeFile(lite.dataset.file);
+    if (file) {   // a video hosted here: the vertical file on phones, the wide one elsewhere (the same break as the poster's)
+      const v = document.createElement("video");
+      v.controls = true; v.playsInline = true; v.src = `/videos/${file}-${matchMedia("(max-width:600px)").matches ? "tall" : "wide"}.mp4`;
+      v.setAttribute("aria-label", $(".w-title")?.textContent || "");
+      v.addEventListener("play", () => aud.pause());
+      lite.classList.remove("lite"); lite.replaceChildren(v); v.focus(); v.play().catch(() => {});
+      return;
+    }
     const id = safeYt(lite.dataset.yt); if (!id) return;
     const f = document.createElement("iframe");
     f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`; f.title = $(".w-title")?.textContent || "";
@@ -347,6 +356,7 @@ function listened() {   // seconds really played (seeking does not count), per l
   if (heard.s >= 30 && !counted.has(P.l.id)) { counted.add(P.l.id); track(P.l.id, "play"); }
 }
 aud.addEventListener("timeupdate", () => { paint(); listened(); if (Date.now() - lastSave > 5000) { lastSave = Date.now(); remember(); } });
+aud.addEventListener("play", () => $(".player video")?.pause());   // one voice at a time
 ["play", "pause", "loadedmetadata", "ratechange"].forEach(ev => aud.addEventListener(ev, paint));
 aud.addEventListener("pause", () => remember(true));
 aud.addEventListener("ended", () => {

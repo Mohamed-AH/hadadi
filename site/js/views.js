@@ -2,7 +2,7 @@
    Used by scripts/build.mjs (pre-rendering to real static HTML) and by js/app.js (client-side navigation). */
 import {
   SITE, NAME, NAME_FULL, OFFICIAL_PRE, FULL_NAME, ROLE, OFFICIAL_NAME, YT_CHANNEL, TG_CHANNEL, LINKS, CONTACT_EMAIL, tsKey, hasContact, SECTIONS, COVER, COVER_PALETTE, PAGE, MAXQ, ROSHAN,
-  state, byId, seriesById, secById, ic, brand, esc, fmtNum, count, itemKind, fmtYear, ldate, rawDate, dur, isoDur, hours, dg, cleanQuery, oneOf, safeUrl, safeYt, safeLang, safeDecode, jsonLd,
+  state, byId, seriesById, secById, ic, brand, esc, fmtNum, count, itemKind, fmtYear, ldate, rawDate, dur, isoDur, hours, dg, cleanQuery, oneOf, safeUrl, safeYt, safeFile, safeLang, safeDecode, jsonLd,
   DOCS, SCHEDULE, todayRiyadh, tr, isEn, setLang, secTitle, secDesc, seriesEn, NAME_EN, OFFICIAL_NAME_EN, fmtGreg, otherLang, sermonFor, arNum, kindIcon, asVideo, useLabel, label, mainTitle, fullTitle, secOfSeries, secOfLesson, seriesOrder, lang, thumb, STAR, LOGO, match, sectionCount, visible, isFlat, seriesIn, href, fmtDate, lessonDay,
 } from "./core.js";
 
@@ -275,7 +275,10 @@ function lessonPage(id) {
   const tg = l.tg ? safeUrl(l.tg) : "";
   /* hosted audio: a native <audio> for visitors without JavaScript, replaced by app.js with controls bound to the docked player */
   /* a gap in an audio series filled from its video (tools/video_gaps.py): the video plays here until the audio is hosted */
-  const yv = asVideo(l) ? safeYt(l.yt) : "", vid = l.yt && byId[l.yt] ? href.lesson(l.yt) : "";
+  const yv = asVideo(l) ? safeYt(l.yt) : "", file = l.kind === "video" ? safeFile(l.file) : "";
+  const pair = l.kind === "audio" ? (l.yt && byId[l.yt]) || state.DB.lessons.find(x => x.audio === l.id) : null, vid = pair ? href.lesson(pair.id) : "";
+  const own = f => `<div class="frame own"><div class="player lite" data-file="${f}"><picture><source media="(max-width:600px)" srcset="/videos/${f}-tall.jpg"><img src="/videos/${f}-wide.jpg" alt="" width="1280" height="720"></picture><button type="button" class="lite-play" aria-label="${tr("تشغيل الفيديو", "Play the video")}: ${esc(title)}"><i>${ic("play", 30)}</i></button></div></div>
+    <noscript><p class="vnote"><a href="/videos/${f}-wide.mp4">${tr("فتح الفيديو", "Open the video")}</a></p></noscript>${l.caption ? `<p class="vcap"${ARA()}>${esc(l.caption)}</p>` : ""}`;
   const lite = id => `<div class="frame"><div class="player lite" data-yt="${id}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" width="480" height="360"><button type="button" class="lite-play" aria-label="${tr("تشغيل الفيديو", "Play the video")}: ${esc(title)}"><i>${ic("play", 30)}</i></button></div></div>`;
   const player = yv
     ? `${lite(yv)}<p class="vnote">${ic("video", 16)} ${tr("تسجيل مرئي: لم يُنشر صوت هذا الدرس بعد، ويُضاف هنا حين يُنشر.", "Video recording: the audio of this lesson has not been posted yet; it will be added here when it is.")}</p>`
@@ -290,12 +293,15 @@ function lessonPage(id) {
            <div class="ctl">${isEn() ? cbtn("lp-back", "rotate-ccw", "Back 15 seconds") + cbtn("lp-play", "play", "Play", 28, "cb play") + cbtn("lp-fwd", "rotate-cw", "Forward 15 seconds")
              : cbtn("lp-fwd", "rotate-cw", "تقديم ١٥ ثانية") + cbtn("lp-play", "play", "تشغيل", 28, "cb play") + cbtn("lp-back", "rotate-ccw", "رجوع ١٥ ثانية")}
              <div class="speeds" role="group" aria-label="${tr("سرعة التشغيل", "Playback speed")}">${SPEEDS.map(v => `<button type="button" data-v="${v}" class="${v === 1 ? "on" : ""}" aria-pressed="${v === 1}">${speedLabel(v)}</button>`).join("")}</div></div></div></div>`
-    : lite(safeYt(l.id));
+    : file ? own(file) : lite(safeYt(l.id));
   const ext = yv ? `<a class="btn" href="https://www.youtube.com/watch?v=${yv}" target="_blank" rel="noopener">${ic("external-link", 17)} ${tr("فتح في يوتيوب", "Open on YouTube")}</a>`
     : l.kind === "audio" && !l.src
     ? ""   // the band's «استمع على تيليجرام» already opens the same post
     : l.kind === "audio"
     ? dlLink(l.src, title) + (tg ? `<a class="btn" href="${esc(tg)}" target="_blank" rel="noopener">${ic("external-link", 17)} ${tr("المنشور على تيليجرام", "The Telegram post")}</a>` : "") + (vid ? `<a class="btn" href="${vid}">${ic("video", 17)} ${tr("التسجيل المرئي", "The video recording")}</a>` : "")
+    : file
+    ? [["wide", tr("تحميل الفيديو (أفقي)", "Download (wide)")], ["tall", tr("تحميل الفيديو (عمودي)", "Download (vertical)")]].map(([k, t]) => `<a class="btn" href="/videos/${file}-${k}.mp4" download="${esc(title)}.mp4">${ic("download", 17)} ${t}</a>`).join("")
+      + (l.audio && byId[l.audio] ? `<a class="btn" href="${href.lesson(l.audio)}">${ic("headphones", 17)} ${tr("التسجيل الصوتي", "The audio recording")}</a>` : "")
     : `<a class="btn" href="https://www.youtube.com/watch?v=${safeYt(l.id)}" target="_blank" rel="noopener">${ic("external-link", 17)} ${tr("فتح في يوتيوب", "Open on YouTube")}</a>`;
   const c = crumbs(flat ? [{ t: secTitle(sec), h: href.series(s.id) }, { t: title }] : [{ t: secTitle(sec), h: href.section(sec) }, { t: s.title, h: href.series(s.id) }, { t: title }]);
   const kindW = itemKind(s.id) === "khutba" ? tr("الخطبة", "Sermon") : itemKind(s.id) === "lesson" ? tr("الدرس", "Lesson") : tr("المادة", "Item");
@@ -314,16 +320,17 @@ function lessonPage(id) {
       <div class="list">${win.map(x => row(x, { now: x.id === l.id, inSeries: true })).join("")}</div></section>`;
   const desc = isEn() ? clip(`${title}${title.includes(s.title) ? "" : " — " + s.title}${ldate(l) ? ", " + ldate(l) : ""}. ${l.kind === "audio" && !yv ? "An audio" : "A video"} ${kindW.toLowerCase()} in Arabic by ${NAME_EN}.`, 200)
     : clip(`${title}${title.includes(s.title) ? "" : " — " + s.title}${ldate(l) ? "، " + ldate(l) : ""}. ${l.kind === "audio" && !yv ? "درس صوتي" : "درس مرئي"} لفضيلة الشيخ ${FULL_NAME} حفظه الله، للاستماع والتحميل.`, 200);
-  const thumbOf = yv || (l.kind === "video" ? safeYt(l.id) : "");
+  const thumbOf = yv || (l.kind === "video" && !file ? safeYt(l.id) : "");
   const ld = yv ? { "@type": "VideoObject", thumbnailUrl: [`https://i.ytimg.com/vi/${yv}/hqdefault.jpg`], embedUrl: `https://www.youtube.com/embed/${yv}` }
     : l.kind === "audio"
     ? !l.src ? { "@type": "AudioObject", url: tg }
     : { "@type": "AudioObject", contentUrl: safeUrl(l.src), encodingFormat: MIME[(l.src.split("?")[0].split(".").pop() || "").toLowerCase()] || "audio/mpeg" }
+    : file ? { "@type": "VideoObject", thumbnailUrl: [`${SITE}/videos/${file}-wide.jpg`], contentUrl: `${SITE}/videos/${file}-wide.mp4` }
     : { "@type": "VideoObject", thumbnailUrl: [`https://i.ytimg.com/vi/${safeYt(l.id)}/hqdefault.jpg`], embedUrl: `https://www.youtube.com/embed/${safeYt(l.id)}` };
   const when = /^\d{4}-\d\d-\d\d$/.test(l.date || "") ? `${l.date}T00:00:00+03:00` : l.date;   // Google wants a full datetime with a zone; our dates are Riyadh days
   return mkPage({
     nav: s.sec, path: href.lesson(l.id), band: bandHtml, html, wire: { t: "lesson", id: l.id, next: next ? href.lesson(next.id) : "" }, ogType: "article", noindex: isEn(),   // English lesson pages: an Arabic title and Arabic audio; the Arabic page is the one to rank
-    image: thumbOf ? `https://i.ytimg.com/vi/${thumbOf}/hqdefault.jpg` : OG_DEFAULT,
+    image: thumbOf ? `https://i.ytimg.com/vi/${thumbOf}/hqdefault.jpg` : file ? `${SITE}/videos/${file}-wide.jpg` : OG_DEFAULT,
     title: withSite(title), description: desc,
     jsonld: [c.ld, { "@context": "https://schema.org", ...ld, name: title, description: desc, inLanguage: "ar",
       ...(l.date ? (l.kind === "video" || yv ? { uploadDate: when } : { dateCreated: when }) : {}), ...(l.duration ? { duration: isoDur(l.duration) } : {}),
